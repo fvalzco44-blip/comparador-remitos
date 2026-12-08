@@ -1,0 +1,12 @@
+# Direccion de la nube para actualizar la app (opcional)
+#
+# Si se publica la app en un sitio (Netlify, GitHub Pages, Cloudflare
+# Pages o cualquier hosting estatico), pegar abajo la direccion de la
+# carpeta donde estan "Remitos_SAE_vs_Odoo.html", "version.json" y
+# "version.js". Esa direccion queda grabada dentro de la app y todos
+# los que la usen van a recibir las actualizaciones solas.
+#
+# Ejemplo (sacar el # del principio de la linea):
+# https://mi-carpeta-de-remitos.netlify.app/
+#
+https://odoovsexcel.netlify.app/

@@ -1,0 +1,7 @@
+﻿# Generados / salidas locales
+salidas/
+*.log
+*.pid
+*.tmp
+Thumbs.db
+.DS_Store

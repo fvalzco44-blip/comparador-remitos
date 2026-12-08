@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="__VERSION__">
+<meta name="app-update-url" content="__UPDATE_URL__">
+<meta name="app-name" content="Remitos SAE vs Odoo">
+<script>
+(function () {
+  // Aplica el tema antes de pintar para que no haya destello blanco.
+  var t = '';
+  try { t = localStorage.getItem('remitos.tema') || ''; } catch (e) { }
+  if (t !== 'claro' && t !== 'oscuro') {
+    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'oscuro' : 'claro';
+  }
+  document.documentElement.setAttribute('data-tema', t);
+})();
+</script>
+<title>Remitos SAE vs Odoo</title>
+<style>
+  :root{
+    --bg:#f3f5f8; --panel:#ffffff; --line:#dce2ea; --txt:#1c2733; --suave:#65707d;
+    --azul:#0b6bcb; --azul-osc:#12314f; --rojo:#c0392b; --ambar:#a9741a; --verde:#1e7b3c;
+    --cant:#c0392b; --uni:#a9741a; --desc:#0b6bcb;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    font-size:13px;color:var(--txt);background:var(--bg);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{background:var(--azul-osc);color:#fff;padding:10px 16px 8px;flex:0 0 auto}
+  .fila-sup{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .marca h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .marca p{margin:2px 0 0;font-size:11px;color:#b9c8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+  .acciones{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .acciones input,.acciones select{
+    background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;
+  }
+  .acciones input{width:210px}
+  .acciones button{
+    background:#1f4d78;color:#fff;border:1px solid #3a6a97;border-radius:6px;
+    padding:6px 10px;font-size:12px;cursor:pointer;
+  }
+  .acciones button:hover{background:#2a5f8f}
+  #chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;background:#eef2f7;color:#33475b;
+    border:1px solid #d7e0ea;border-radius:999px;padding:2px 9px;font-size:11px;white-space:nowrap;
+  }
+  .chip b{font-weight:600}
+  .chip.rojo{background:#fdeceb;border-color:#f5c6c1;color:#a93226}
+  .chip.ambar{background:#fdf4e3;border-color:#f0d9a8;color:#8a5f10}
+  .chip.suave{background:#f5f7fa;color:#5b6672}
+  .chip.malo{background:#fdeceb;border-color:#f0b7b0;color:#a93226}
+  .chip.malo b{color:#8f2418}
+  main{flex:1 1 auto;display:flex;min-height:0}
+  aside{
+    width:300px;flex:0 0 300px;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .aside-cab{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .aside-cab span{font-size:11px;color:var(--suave)}
+  #lista{overflow:auto;flex:1 1 auto;padding:4px}
+  .item{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;
+    border:0;border-radius:6px;padding:7px 8px;cursor:pointer;font:inherit;color:inherit;
+  }
+  .item:hover{background:#f0f4f9}
+  .item.activo{background:#e3eefa;box-shadow:inset 3px 0 0 var(--azul)}
+  .punto{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:#9aa6b2}
+  .item.dif .punto{background:var(--rojo)}
+  .item.sin .punto{background:#8e44ad}
+  .item.solo .punto{background:#2980b9}
+  .item.ok .punto{background:var(--verde)}
+  .item .nom{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .cod{font-size:10px;color:var(--suave)}
+  .item .cuenta{
+    background:#fdeceb;color:#a93226;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;
+  }
+  .vacio-lista{padding:20px 12px;color:var(--suave);font-size:12px}
+  #detalle{flex:1 1 auto;overflow:auto;padding:16px 20px 40px;min-width:0}
+  .vacio{padding:40px;color:var(--suave);text-align:center}
+  .cabecera{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .titulo-colegio{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .titulo-colegio h2{margin:0;font-size:21px;font-weight:600}
+  .codigo{font-size:11px;color:var(--suave);background:#eef2f7;border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .estado{border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600}
+  .estado.dif{background:#fdeceb;color:#a93226}
+  .estado.ok{background:#e8f6ec;color:#1e7b3c}
+  .estado.sin{background:#f3e8fb;color:#7d3c98}
+  .estado.solo{background:#e8f1fb;color:#21618c}
+  .navegacion{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .navegacion button{
+    width:32px;height:30px;border:1px solid var(--line);background:#fff;border-radius:6px;
+    cursor:pointer;font-size:15px;color:#33475b;
+  }
+  .navegacion button:hover:not(:disabled){background:#eef2f7}
+  .navegacion button:disabled{opacity:.35;cursor:default}
+  #posicion{font-size:11px;color:var(--suave);min-width:60px;text-align:center}
+  .chips-meta{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+  .columnas{
+    display:grid;grid-template-columns:1fr 112px 1fr;gap:10px;margin-top:16px;
+    font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:#5b6672;
+  }
+  .columnas>div{padding:6px 10px;background:#e8edf3;border-radius:6px 6px 0 0;border:1px solid var(--line);border-bottom:0}
+  .columnas>div:nth-child(2){background:transparent;border:0}
+  h3.bloque{margin:18px 0 6px;font-size:13px;font-weight:600;color:#33475b;text-transform:uppercase;letter-spacing:.4px}
+  h4.bloque{margin:12px 0 4px;font-size:12px;font-weight:600;color:#4a5a6b}
+  .tabla{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .fila{display:grid;grid-template-columns:1fr 112px 1fr;gap:0;border-bottom:1px solid #edf1f6}
+  .fila:last-child{border-bottom:0}
+  .fila.con-dif{background:#fffdf7}
+  .celda{padding:7px 10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-height:32px}
+  .celda.vacia{color:#b9c2cc;justify-content:center}
+  .fila .celda:nth-child(3){border-left:1px solid #edf1f6}
+  .cant{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;color:#33475b}
+  .uni{font-size:11px;color:var(--suave);text-transform:none}
+  .prod{flex:1 1 100%;font-size:12.5px}
+  .cant.malo,.uni.malo,.prod.malo{background:#fdeceb;color:#a93226;border-radius:4px;padding:0 4px}
+  .uni.malo{background:#fdf4e3;color:#8a5f10}
+  .prod.malo{background:#eaf2fd;color:#0b5aa8}
+  .marcas{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border-left:1px solid #edf1f6;border-right:1px solid #edf1f6}
+  .marca-linea{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+  .noimp{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:#8a95a1;cursor:pointer;user-select:none;line-height:1;flex:0 0 auto}
+  .noimp input{margin:0;width:12px;height:12px;cursor:pointer;accent-color:var(--azul)}
+  .noimp:hover{color:var(--azul)}
+  .m.ign{background:#eef1f5;color:#7c8794}
+  .fila.ignorada{background:#f8fafc}
+  .fila.ignorada .cant,.fila.ignorada .uni,.fila.ignorada .prod{color:#9aa4af}
+  .m{font-size:9.5px;font-weight:600;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .m.c-cant{background:#fdeceb;color:#a93226}
+  .m.c-uni{background:#fdf4e3;color:#8a5f10}
+  .m.c-desc{background:#eaf2fd;color:#0b5aa8}
+  .m.fal{background:#f2eefb;color:#7d3c98}
+  .m.igual{color:#b9c2cc}
+  .vacio-bloque{padding:12px;color:var(--suave);font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .aviso{margin:16px 0;padding:10px 12px;border-radius:8px;font-size:12px;background:#f3e8fb;color:#6c3483;border:1px solid #e0c8ef}
+  .otras{margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .otra{display:grid;grid-template-columns:110px 150px 1fr 1fr 36px;gap:0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .otra:last-child{border-bottom:0}
+  .otra>span{padding:6px 9px;border-right:1px solid #edf1f6;overflow-wrap:anywhere}
+  .otra>span:last-child{border-right:0}
+  .otra>span.cas{display:flex;align-items:center;justify-content:center;padding:2px}
+  .otra.cab{background:#e8edf3;font-weight:600;font-size:11px;color:#4a5a6b}
+  .otra.ign{background:#f8fafc;color:#8a95a1}
+  .meta{margin:6px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .meta-fila{display:grid;grid-template-columns:130px 1fr 60px 1fr 34px;gap:0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .meta-fila:last-child{border-bottom:0}
+  .meta-fila>span{padding:6px 9px;border-right:1px solid #edf1f6;overflow-wrap:anywhere}
+  .meta-fila>span:last-child{border-right:0}
+  .meta-fila.cab{background:#e8edf3;font-weight:600;font-size:11px;color:#4a5a6b}
+  .meta-fila.dif{background:#fffdf7}
+  .meta-fila .mk{text-align:center;color:#b9c2cc;font-weight:700}
+  .meta-fila.dif .mk{color:#a93226}
+  .meta-fila.dif>span:nth-child(2),.meta-fila.dif>span:nth-child(4){color:#a93226;font-weight:600}
+  .meta-fila .mk-casilla{display:flex;align-items:center;justify-content:center;padding:2px}
+  .meta-fila.ign{background:#f8fafc}
+  .meta-fila.ign>span:nth-child(2),.meta-fila.ign>span:nth-child(4){color:#8a95a1;font-weight:400}
+  .meta-fila.ign .mk{color:#8a95a1}
+  .chip .op{color:#8a97a4;font-weight:400}
+  .dieta{margin-top:18px;padding:12px;border:1px solid #e0c8ef;background:#fcf8fe;border-radius:10px}
+  .dieta h3{margin:0 0 6px;font-size:13px;color:#6c3483}
+  #carga{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px}
+  #carga[hidden]{display:none}
+  .carga-grid{display:flex;gap:12px;flex-wrap:wrap}
+  .dropzone{
+    flex:1 1 280px;min-width:240px;border:2px dashed #b9c8d8;border-radius:10px;background:#fff;
+    padding:12px;display:flex;flex-direction:column;gap:5px;cursor:pointer;
+  }
+  .dropzone:hover{border-color:#8fb4d8}
+  .dropzone.activo{border-color:var(--azul);background:#eaf2fd}
+  .dropzone.con-archivo{border-style:solid;border-color:#9fc3e8;background:#f7fbff}
+  .dropzone strong{font-size:12px;color:#33475b}
+  .dropzone span{font-size:11px;color:var(--suave);word-break:break-all}
+  .dropzone input{display:none}
+  .carga-acciones{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .carga-acciones button{
+    background:var(--azul);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:12px;cursor:pointer;
+  }
+  .carga-acciones button.sec{background:#fff;color:#33475b;border:1px solid var(--line)}
+  .carga-acciones button:disabled{opacity:.5;cursor:default}
+  #cargaEstado{font-size:12px;color:var(--suave)}
+  #cargaEstado.error{color:var(--rojo)}
+  .carga-ayuda{margin:8px 0 0;font-size:11.5px;color:#4b5a6b;line-height:1.45;max-width:900px}
+  .lista-excel{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .lista-excel[hidden]{display:none}
+  .excel-chip{
+    display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #b9c8d8;
+    border-radius:999px;padding:3px 4px 3px 9px;font-size:11px;color:#33475b;max-width:100%;
+  }
+  .excel-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
+  .excel-chip button{
+    border:0;background:#e6edf5;color:#41556a;width:16px;height:16px;line-height:1;
+    border-radius:50%;cursor:pointer;font-size:12px;padding:0;flex:0 0 auto;
+  }
+  .excel-chip button:hover{background:#f3c9c4;color:#8a2b20}
+  #actualizar{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px}
+  #actualizar[hidden]{display:none}
+  .act-grid{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .act-info{flex:1 1 340px;min-width:260px;font-size:12px;color:#33475b}
+  .act-info strong{display:block;font-size:13px;color:#12314f;margin-bottom:5px}
+  .act-info p{margin:0 0 5px;line-height:1.5}
+  .act-acciones{flex:1 1 320px;min-width:260px}
+  .aviso-act{margin-top:8px;background:#fdf7ea;border:1px solid #f0e0bd;border-radius:8px;padding:8px 10px;font-size:12px;color:#6b4e12}
+  .aviso-act[hidden]{display:none}
+  .aviso-act button{margin-left:6px;background:#a9741a;color:#fff;border:0;border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+  #btnActualizar.hay-actualizacion{border-color:#a9741a;color:#8a5f10;background:#fdf7ea}
+  #actEstado{font-size:12px;color:var(--suave)}
+  #actEstado.error{color:var(--rojo)}
+  .act-info .nota{font-size:11px;color:#5d6b7a}
+  .act-url{display:block;margin:10px 0 6px;font-size:12px;color:#33475b}
+  .act-url>span{display:block;margin-bottom:4px;font-weight:600;color:#12314f}
+  .act-url input{width:100%;padding:7px 9px;border:1px solid #c9d6e2;border-radius:7px;font-size:12px;font-family:inherit;background:#fff;color:#1f2d3a}
+  .act-url-acciones{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .act-url-acciones button{background:#1f4f7a;border-color:#2f6ea5;font-size:12px;padding:6px 10px}
+  .act-url-acciones button.sec{background:#eef4fb;color:#1f4f7a;border:1px solid #b9cde0}
+  .act-url-acciones button.sec:hover{background:#e0ebf6}
+  .barra{height:6px;background:#dbe6f2;border-radius:999px;overflow:hidden;flex:1 1 160px;min-width:120px}
+  .barra>i{display:block;height:100%;width:0;background:var(--azul);transition:width .2s}
+  .chip.ign{border-style:dashed;opacity:.75}
+  #btnTema{min-width:104px}
+  #btnAprendidas .n, #btnActualizar .n{
+    display:inline-block;margin-left:4px;background:#2f6ea5;border-radius:999px;
+    padding:0 6px;font-size:10px;font-weight:600;
+  }
+  #btnActualizar .n{background:#a9741a}
+  #btnAprendidas.con-reglas{background:#6c3483;border-color:#8e5aa8}
+  #btnAprendidas.con-reglas:hover{background:#7d3c98}
+  #aprendidas{flex:0 0 auto;background:#f7f3fb;border-bottom:1px solid #ded2ec;padding:12px 16px;max-height:48vh;overflow:auto}
+  #aprendidas[hidden]{display:none}
+  .apr-cab{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  .apr-cab strong{font-size:13px;color:#4a2d63}
+  .apr-cab p{margin:2px 0 0;font-size:11.5px;color:#6b5b7a;max-width:78ch;line-height:1.45}
+  .apr-acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .apr-acciones button{
+    background:#fff;color:#33475b;border:1px solid #cfc3e0;border-radius:6px;
+    padding:6px 11px;font-size:12px;cursor:pointer;
+  }
+  .apr-acciones button:hover{border-color:#8e5aa8;color:#4a2d63}
+  .apr-lista{border:1px solid #e2d9ef;border-radius:8px;background:#fff;overflow:hidden}
+  .apr-item{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid #f0ebf7;font-size:12px}
+  .apr-item:last-child{border-bottom:0}
+  .apr-tipo{flex:0 0 150px;font-weight:600;color:#5b3f75;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px}
+  .apr-txt{flex:1 1 320px;overflow-wrap:anywhere}
+  .apr-txt b{color:#a93226}
+  .apr-donde{flex:0 0 auto;font-size:11px;color:#8a7c99}
+  /* ---------- Tema oscuro ---------- */
+  html[data-tema="oscuro"]{
+    color-scheme:dark;
+    --bg:#12171d; --panel:#1a2028; --line:#2c3642; --txt:#e4e9ef; --suave:#9aa7b4;
+    --azul:#4a9eff; --azul-osc:#0e1a26; --rojo:#ef6b5f; --ambar:#e0a94a; --verde:#4fc27a;
+    --cant:#ef6b5f; --uni:#e0a94a; --desc:#6cb6ff;
+  }
+  html[data-tema="oscuro"] header{background:#0e1a26;color:#e8eef5}
+  html[data-tema="oscuro"] .marca p{color:#8fa3b8}
+  html[data-tema="oscuro"] .acciones input,
+  html[data-tema="oscuro"] .acciones select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  html[data-tema="oscuro"] .acciones button{background:#22527f;border-color:#3d76a8;color:#fff}
+  html[data-tema="oscuro"] .acciones button:hover{background:#2c6398}
+  html[data-tema="oscuro"] #btnAprendidas .n{background:#3f6f9e}
+  html[data-tema="oscuro"] #btnAprendidas.con-reglas{background:#6b3f86;border-color:#8d5aa8}
+  html[data-tema="oscuro"] #btnAprendidas.con-reglas:hover{background:#7d4a9b}
+  html[data-tema="oscuro"] .chip{background:#232d38;color:#c3cfdb;border-color:#35424f}
+  html[data-tema="oscuro"] .chip.suave{background:#1e2731;color:#9aa7b4}
+  html[data-tema="oscuro"] .chip.rojo,
+  html[data-tema="oscuro"] .chip.malo{background:#3a2020;border-color:#6a3530;color:#f08a80}
+  html[data-tema="oscuro"] .chip.malo b{color:#ff9c92}
+  html[data-tema="oscuro"] .chip.ambar{background:#3a2f1a;border-color:#6a5626;color:#e6b45c}
+  html[data-tema="oscuro"] .chip.ign{background:#232d38;color:#9aa7b4}
+  html[data-tema="oscuro"] .chip .op{color:#8fa3b8}
+  html[data-tema="oscuro"] .item:hover{background:#232d38}
+  html[data-tema="oscuro"] .item.activo{background:#1f3348;box-shadow:inset 3px 0 0 var(--azul)}
+  html[data-tema="oscuro"] .item .cuenta{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .codigo{background:#232d38;border-color:var(--line)}
+  html[data-tema="oscuro"] .estado.dif{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .estado.ok{background:#1c3326;color:#6fd39a}
+  html[data-tema="oscuro"] .estado.sin{background:#2e2140;color:#c79ce8}
+  html[data-tema="oscuro"] .estado.solo{background:#1b2f45;color:#7fb6e6}
+  html[data-tema="oscuro"] .navegacion button{background:#1e2731;border-color:var(--line);color:#c3cfdb}
+  html[data-tema="oscuro"] .navegacion button:hover:not(:disabled){background:#26323f}
+  html[data-tema="oscuro"] .columnas{color:#9aa7b4}
+  html[data-tema="oscuro"] .columnas>div{background:#232d38;border-color:var(--line)}
+  html[data-tema="oscuro"] .columnas>div:nth-child(2){background:transparent;border:0}
+  html[data-tema="oscuro"] h3.bloque{color:#b9c8d8}
+  html[data-tema="oscuro"] h4.bloque{color:#a8b6c5}
+  html[data-tema="oscuro"] .tabla,
+  html[data-tema="oscuro"] .meta,
+  html[data-tema="oscuro"] .otras{background:var(--panel)}
+  html[data-tema="oscuro"] .fila,
+  html[data-tema="oscuro"] .meta-fila,
+  html[data-tema="oscuro"] .otra{border-bottom-color:#26313d}
+  html[data-tema="oscuro"] .fila.con-dif{background:#241f14}
+  html[data-tema="oscuro"] .celda.vacia{color:#5c6b7a}
+  html[data-tema="oscuro"] .fila .celda:nth-child(3){border-left-color:#26313d}
+  html[data-tema="oscuro"] .cant{color:#c3cfdb}
+  html[data-tema="oscuro"] .cant.malo{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .uni.malo{background:#3a2f1a;color:#e6b45c}
+  html[data-tema="oscuro"] .prod.malo{background:#1b2f45;color:#8dc4f0}
+  html[data-tema="oscuro"] .marcas{border-left-color:#26313d;border-right-color:#26313d}
+  html[data-tema="oscuro"] .m.c-cant{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .m.c-uni{background:#3a2f1a;color:#e6b45c}
+  html[data-tema="oscuro"] .m.c-desc{background:#1b2f45;color:#8dc4f0}
+  html[data-tema="oscuro"] .m.fal{background:#2e2140;color:#c79ce8}
+  html[data-tema="oscuro"] .m.igual{color:#5c6b7a}
+  html[data-tema="oscuro"] .m.ign{background:#232d38;color:#8a97a4}
+  html[data-tema="oscuro"] .vacio-bloque{background:var(--panel);border-color:var(--line)}
+  html[data-tema="oscuro"] .aviso{background:#2b2140;color:#c79ce8;border-color:#45325e}
+  html[data-tema="oscuro"] .otra.cab,
+  html[data-tema="oscuro"] .meta-fila.cab{background:#232d38;color:#9aa7b4}
+  html[data-tema="oscuro"] .meta-fila.dif{background:#241f14}
+  html[data-tema="oscuro"] .meta-fila.dif>span:nth-child(2),
+  html[data-tema="oscuro"] .meta-fila.dif>span:nth-child(4){color:#f08a80}
+  html[data-tema="oscuro"] .meta-fila .mk{color:#5c6b7a}
+  html[data-tema="oscuro"] .meta-fila.dif .mk{color:#f08a80}
+  html[data-tema="oscuro"] .meta-fila.ign,
+  html[data-tema="oscuro"] .fila.ignorada,
+  html[data-tema="oscuro"] .otra.ign{background:#1b222a}
+  html[data-tema="oscuro"] .meta-fila.ign>span:nth-child(2),
+  html[data-tema="oscuro"] .meta-fila.ign>span:nth-child(4),
+  html[data-tema="oscuro"] .meta-fila.ign .mk{color:#8a97a4}
+  html[data-tema="oscuro"] .fila.ignorada .cant,
+  html[data-tema="oscuro"] .fila.ignorada .uni,
+  html[data-tema="oscuro"] .fila.ignorada .prod{color:#7c8a98}
+  html[data-tema="oscuro"] .otra.ign{color:#7c8a98}
+  html[data-tema="oscuro"] .dieta{background:#221a2e;border-color:#45325e}
+  html[data-tema="oscuro"] .dieta h3{color:#c79ce8}
+  html[data-tema="oscuro"] #carga{background:#18212b;border-bottom-color:var(--line)}
+  html[data-tema="oscuro"] .dropzone{background:#1e2731;border-color:#3a4756}
+  html[data-tema="oscuro"] .dropzone:hover{border-color:#4a7ba6}
+  html[data-tema="oscuro"] .dropzone.activo{background:#1b2f45;border-color:var(--azul)}
+  html[data-tema="oscuro"] .dropzone.con-archivo{background:#1b2a38;border-color:#3d6a94}
+  html[data-tema="oscuro"] .dropzone strong{color:#c3cfdb}
+  html[data-tema="oscuro"] .carga-acciones button.sec{background:#1e2731;color:#c3cfdb;border-color:var(--line)}
+  html[data-tema="oscuro"] .barra{background:#26313d}
+  html[data-tema="oscuro"] #aprendidas{background:#1c1725;border-bottom-color:#33293f}
+  html[data-tema="oscuro"] .apr-cab strong{color:#c79ce8}
+  html[data-tema="oscuro"] .apr-cab p{color:#a08cb5}
+  html[data-tema="oscuro"] .apr-acciones button{background:#1e2731;color:#c3cfdb;border-color:#3d3550}
+  html[data-tema="oscuro"] .apr-lista{background:var(--panel);border-color:#33293f}
+  html[data-tema="oscuro"] .apr-item{border-bottom-color:#2a2436}
+  html[data-tema="oscuro"] .apr-tipo{color:#c79ce8}
+  html[data-tema="oscuro"] .apr-donde{color:#8a7c99}
+  html[data-tema="oscuro"] .noimp{color:#8a97a4}
+  html[data-tema="oscuro"] #actualizar{background:#18212b;border-bottom-color:var(--line)}
+  html[data-tema="oscuro"] .act-info{color:#b9c8d8}
+  html[data-tema="oscuro"] .act-info strong{color:#e4e9ef}
+  html[data-tema="oscuro"] .act-info .nota{color:#8fa3b8}
+  html[data-tema="oscuro"] .act-url{color:#b9c8d8}
+  html[data-tema="oscuro"] .act-url>span{color:#e4e9ef}
+  html[data-tema="oscuro"] .act-url input{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  html[data-tema="oscuro"] .act-url-acciones button{background:#22527f;border-color:#3d76a8}
+  html[data-tema="oscuro"] .act-url-acciones button.sec{background:#1e2731;color:#c3cfdb;border-color:#3a4756}
+  html[data-tema="oscuro"] .act-url-acciones button.sec:hover{background:#26323f}
+  html[data-tema="oscuro"] .aviso-act{background:#3a2f1a;border-color:#6a5626;color:#e6b45c}
+  html[data-tema="oscuro"] .aviso-act button{background:#a9741a;color:#fff}
+  @media (max-width:860px){
+    main{flex-direction:column}
+    aside{width:auto;flex:0 0 auto;max-height:220px;border-right:0;border-bottom:1px solid var(--line)}
+    .fila{grid-template-columns:1fr 92px 1fr}
+    .columnas{grid-template-columns:1fr 92px 1fr}
+    .meta-fila{grid-template-columns:96px 1fr 34px 1fr 28px}
+    .otra{grid-template-columns:90px 110px 1fr 1fr 30px}
+    .apr-tipo{flex:0 0 110px}
+    .acciones input{width:150px}
+  }
+  @media print{
+    body{overflow:visible;background:#fff}
+    header,aside,.navegacion{display:none!important}
+    main{display:block}
+    #detalle{overflow:visible;padding:0}
+    .fila.con-dif{background:#fffdf7}
+    /* Al imprimir siempre en claro, aunque la app este en oscuro. */
+    html[data-tema="oscuro"] body{background:#fff;color:#111}
+    html[data-tema="oscuro"] .tabla,
+    html[data-tema="oscuro"] .meta,
+    html[data-tema="oscuro"] .otras,
+    html[data-tema="oscuro"] .vacio-bloque{background:#fff}
+    html[data-tema="oscuro"] .fila.con-dif,
+    html[data-tema="oscuro"] .meta-fila.dif{background:#fffdf7}
+    html[data-tema="oscuro"] .fila.ignorada,
+    html[data-tema="oscuro"] .meta-fila.ign,
+    html[data-tema="oscuro"] .otra.ign{background:#f8fafc}
+    html[data-tema="oscuro"] .fila,
+    html[data-tema="oscuro"] .meta-fila,
+    html[data-tema="oscuro"] .otra{border-bottom-color:#edf1f6}
+    html[data-tema="oscuro"] .celda,
+    html[data-tema="oscuro"] .cant,
+    html[data-tema="oscuro"] .prod,
+    html[data-tema="oscuro"] h3.bloque,
+    html[data-tema="oscuro"] h4.bloque{color:#111}
+  }
+</style>
+</head>
+<body>
+<div id="avisoNavegador" style="display:none;padding:28px 32px;font-family:'Segoe UI',Arial,sans-serif;line-height:1.55;max-width:820px">
+  <h1 style="margin:0 0 10px;font-size:22px;color:#12314f">Abri esta app con Microsoft Edge</h1>
+  <p style="margin:0 0 10px;font-size:15px">El navegador con el que se abrio el archivo (Internet Explorer) no puede mostrar esta app porque es demasiado viejo.</p>
+  <p style="margin:0 0 10px;font-size:15px"><b>Como abrirla:</b> hace clic derecho sobre <b>Remitos_SAE_vs_Odoo.html</b>, elegi <b>Abrir con</b> y elegi <b>Microsoft Edge</b>. Tambien podes arrastrar el archivo a una ventana de Edge.</p>
+  <p style="margin:0;font-size:15px">O usa el acceso <b>Abrir app HTML</b> que esta en la carpeta del comparador.</p>
+</div>
+<script>
+(function () {
+  var esIE = !!document.documentMode || typeof String.prototype.normalize !== 'function';
+  if (!esIE) { return; }
+  var aviso = document.getElementById('avisoNavegador');
+  if (aviso) { aviso.style.display = 'block'; }
+  var hijos = document.body.childNodes;
+  for (var i = 0; i < hijos.length; i++) {
+    var n = hijos[i];
+    if (n.nodeType === 1 && n !== aviso && n.tagName !== 'SCRIPT') { n.style.display = 'none'; }
+  }
+})();
+</script>
+<header>
+  <div class="fila-sup">
+    <div class="marca">
+      <h1>Remitos SAE vs Odoo</h1>
+      <p id="subtitulo"></p>
+    </div>
+    <div class="acciones">
+      <input id="buscar" type="search" placeholder="Buscar colegio o codigo...">
+      <select id="filtro" title="Filtro">
+        <option value="todas">Todos los colegios</option>
+        <option value="diferencias">Solo con diferencias</option>
+        <option value="sinnota">Sin nota en Odoo</option>
+        <option value="solo">Solo en Odoo</option>
+      </select>
+      <select id="orden" title="Orden">
+        <option value="nombre">Ordenar por colegio</option>
+        <option value="codigo">Ordenar por codigo</option>
+        <option value="diferencias">Mas diferencias primero</option>
+      </select>
+      <button id="btnTema" title="Cambiar entre tema claro y oscuro">Tema oscuro</button>
+      <button id="btnAprendidas" title="Ver y administrar las diferencias marcadas como no importantes">Aprendidas<span class="n" id="nAprendidas">0</span></button>
+      <button id="btnCargar" title="Cargar el PDF y, si lo tenés, uno o varios Excel; comparar en el navegador">Cargar archivos</button>
+      <button id="btnImprimir" title="Imprimir el colegio seleccionado">Imprimir</button>
+      <button id="btnDescargar" title="Guardar una copia de esta app con los datos">Descargar HTML</button>
+      <button id="btnActualizar" title="Buscar actualizaciones en la nube o cargar una versión nueva de la app">Actualizar app<span class="n" id="nActualizar" hidden>!</span></button>
+    </div>
+  </div>
+  <div id="chips"></div>
+</header>
+
+<section id="carga" hidden>
+  <div class="carga-grid">
+    <label class="dropzone" id="dzExcel">
+      <strong>1. Excel de SAE (.xlsm) &mdash; opcional, pod&eacute;s elegir varios</strong>
+      <span id="nomExcel">Arrastr&aacute; uno o varios archivos ac&aacute; o hac&eacute; clic para elegirlos</span>
+      <input type="file" id="inExcel" multiple accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    </label>
+    <label class="dropzone" id="dzPdf">
+      <strong>2. PDF de Odoo (.pdf)</strong>
+      <span id="nomPdf">Arrastr&aacute; el archivo ac&aacute; o hac&eacute; clic para elegirlo</span>
+      <input type="file" id="inPdf" accept=".pdf,application/pdf">
+    </label>
+  </div>
+  <div id="listaExcel" class="lista-excel" hidden></div>
+  <p class="carga-ayuda">Carg&aacute; el PDF del d&iacute;a y, si lo ten&eacute;s, los Excel (mismo formato: hojas <b>Base</b> e <b>IMPRESI&Oacute;N</b>). Los Excel se van <b>sumando</b>: pod&eacute;s quitar uno con la cruz. Si un colegio aparece en dos Excel, <b>vale el primero</b>. Sin Excel, el PDF se muestra completo como <b>Solo en Odoo</b>. Al tocar <b>Comparar archivos</b>, la comparaci&oacute;n nueva reemplaza a la que est&aacute; en pantalla.</p>
+  <div class="carga-acciones">
+    <button id="btnComparar" disabled>Comparar archivos</button>
+    <button id="btnQuitarExcel" class="sec">Quitar todos los Excel</button>
+    <button id="btnCerrarCarga" class="sec">Cerrar</button>
+    <div class="barra" id="barraCarga"><i></i></div>
+    <span id="cargaEstado">Eleg&iacute; el PDF de Odoo (los Excel son opcionales).</span>
+  </div>
+</section>
+
+<section id="actualizar" hidden>
+  <div class="act-grid">
+    <div class="act-info">
+      <strong>Actualizar la app</strong>
+      <p>Versi&oacute;n instalada: <b id="verInstalada">&mdash;</b></p>
+      <p>La app busca sola la versi&oacute;n nueva en la <b>nube</b> y la descarga. Tambi&eacute;n pod&eacute;s elegir a mano el archivo <b>.html</b> de la versi&oacute;n nueva.</p>
+      <label class="act-url">
+        <span>Direcci&oacute;n de la nube (carpeta con la app y version.json)</span>
+        <input type="url" id="inUrlNube" placeholder="https://...">
+      </label>
+      <div class="act-url-acciones">
+        <button id="btnGuardarUrl" type="button" class="sec">Guardar direcci&oacute;n</button>
+        <button id="btnBuscarAct" type="button" class="sec">Buscar actualizaci&oacute;n</button>
+      </div>
+      <div class="aviso-act" id="avisoActualizacion" hidden>
+        <span id="avisoTexto"></span>
+        <button id="btnActualizarSitio" type="button">Descargar actualizaci&oacute;n</button>
+      </div>
+      <p class="nota">Al actualizar se conservan las diferencias marcadas como no importantes. Si la actualizaci&oacute;n se descarga desde la nube, la app tambi&eacute;n guarda el archivo nuevo en <b>Descargas</b> para que reemplaces el viejo.</p>
+    </div>
+    <div class="act-acciones">
+      <label class="dropzone" id="dzActualizar">
+        <strong>Archivo de la versi&oacute;n nueva (.html)</strong>
+        <span id="nomActualizar">Arrastr&aacute; el archivo ac&aacute; o hac&eacute; clic para elegirlo</span>
+        <input type="file" id="inActualizar" accept=".html,.htm,text/html">
+      </label>
+      <div class="carga-acciones">
+        <button id="btnAplicarActualizacion" disabled>Aplicar actualizaci&oacute;n</button>
+        <button id="btnCerrarActualizar" class="sec">Cerrar</button>
+        <span id="actEstado"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="aprendidas" hidden>
+  <div class="apr-cab">
+    <div>
+      <strong>Diferencias marcadas como no importantes</strong>
+      <p>
+        Tild&aacute; la casilla que aparece al lado de una diferencia para que la app la recuerde
+        y no la vuelva a mostrar como diferencia, en este informe y en los pr&oacute;ximos.
+        Se guarda en este navegador y tambi&eacute;n dentro del HTML al usar &ldquo;Descargar HTML&rdquo;.
+      </p>
+    </div>
+    <div class="apr-acciones">
+      <button id="btnExportarAprendidas" title="Guardar las reglas en un archivo para llevarlas a otra computadora">Exportar</button>
+      <button id="btnImportarAprendidas" title="Cargar reglas guardadas en otra computadora">Importar</button>
+      <button id="btnBorrarAprendidas">Borrar todas</button>
+      <button id="btnCerrarAprendidas">Cerrar</button>
+      <input type="file" id="inAprendidas" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div id="listaAprendidas"></div>
+</section>
+
+<main>
+  <aside>
+    <div class="aside-cab">
+      <strong>Colegios</strong>
+      <span id="contador"></span>
+    </div>
+    <div id="lista"></div>
+  </aside>
+  <section id="detalle"></section>
+</main>
+
+<script type="application/json" id="datos">__DATOS__</script>
+<script type="application/json" id="aprendidasGuardadas">{}</script>
+<script>__MOTOR__</script>
+<script>
+(function () {
+  'use strict';
+
+  var DATOS = JSON.parse(document.getElementById('datos').textContent);
+  var escuelas = [];
+  var archivosExcel = [];   // [{ nombre, buffer }] - se pueden cargar varios
+  var bufferPdf = null;
+  var nombrePdf = '';
+
+  function prepararEscuelas(lista) {
+    lista = lista || [];
+    lista.forEach(function (e, i) { e._i = i; });
+    return lista;
+  }
+  escuelas = prepararEscuelas(DATOS.escuelas || []);
+
+  var SECCIONES_TABLA = { 'Merienda': 1, 'Almuerzo/Vianda': 1 };
+  var filtro = 'todas';
+  var orden = 'nombre';
+  var busqueda = '';
+  var sel = escuelas.length ? escuelas[0]._i : -1;
+  var visibles = [];
+  var ultimoSel = null;
+
+  // ---------------------------------------------------------
+  //  Diferencias marcadas como "no importantes"
+  //
+  //  Cada diferencia tiene una firma estable (tipo + textos
+  //  normalizados). Al tildarla se guarda la firma y la app deja
+  //  de mostrarla como diferencia; cuando la misma diferencia
+  //  vuelve a aparecer (otro colegio, otros archivos) se reconoce
+  //  sola por la firma.
+  // ---------------------------------------------------------
+  var APR_KEY = 'remitos.aprendidas.v1';
+  var aprendidas = {};   // firma -> { tipo, a, b, donde, cuando }
+
+  function leerJson(el) {
+    try {
+      var raw = el ? String(el.textContent || '') : '';
+      if (raw.trim() === '') { return {}; }
+      var j = JSON.parse(raw);
+      if (j && typeof j === 'object' && !Array.isArray(j)) { return j; }
+    } catch (e) { }
+    return {};
+  }
+
+  function cargarAprendidas() {
+    var o = leerJson(document.getElementById('aprendidasGuardadas'));
+    try {
+      var raw = localStorage.getItem(APR_KEY);
+      if (raw) {
+        var j = JSON.parse(raw);
+        if (j && typeof j === 'object' && !Array.isArray(j)) {
+          Object.keys(j).forEach(function (k) { o[k] = j[k]; });
+        }
+      }
+    } catch (e) { /* sin localStorage queda lo que viene embebido */ }
+    return o;
+  }
+
+  // Guarda en el navegador y tambien dentro del HTML, para que
+  // "Descargar HTML" se lleve las reglas aprendidas.
+  function guardarAprendidas() {
+    var json = JSON.stringify(aprendidas);
+    var el = document.getElementById('aprendidasGuardadas');
+    if (el) {
+      el.textContent = json.replace(/<\//g, '<\\/')
+        .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    }
+    try { localStorage.setItem(APR_KEY, json); } catch (e) { }
+    actualizarBotonAprendidas();
+  }
+
+  function esIgnorada(firma) {
+    return !!firma && Object.prototype.hasOwnProperty.call(aprendidas, firma);
+  }
+
+  // Repara acentos mal codificados antes de comparar (mismo criterio que el
+  // motor de comparacion).
+  function repararTextoRaro(v) {
+    var s = String(v == null ? '' : v);
+    if (!/[\u00C2\u00C3][\u0080-\u00BF]/.test(s)) { return s; }
+    for (var i = 0; i < 2; i++) {
+      if (!/[\u00C2\u00C3][\u0080-\u00BF]/.test(s)) { break; }
+      var bytes = new Uint8Array(s.length);
+      for (var j = 0; j < s.length; j++) {
+        var c = s.charCodeAt(j);
+        if (c > 255) { return s; }
+        bytes[j] = c;
+      }
+      try {
+        s = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch (e) { return s; }
+    }
+    return s;
+  }
+
+  // Texto normalizado para la firma: sin acentos, sin espacios de
+  // mas y en mayusculas.
+  function sigTexto(v) {
+    return repararTextoRaro(v)
+      .replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function firmaPar(prefijo, a, b) {
+    var x = sigTexto(a);
+    var y = sigTexto(b);
+    if (x > y) { var t = x; x = y; y = t; }
+    return prefijo + '|' + x + '|' + y;
+  }
+
+  function firmaDesc(a, b) { return firmaPar('DESC', a, b); }
+  function firmaUni(prod, a, b) { return firmaPar('UNI|' + sigTexto(prod), a, b); }
+  function firmaCant(prod, a, b) { return firmaPar('CANT|' + sigTexto(prod), a, b); }
+  function firmaFalta(lado, prod) { return 'FALTA' + lado + '|' + sigTexto(prod); }
+
+  // Firma de una fila del informe de diferencias.
+  function firmaDiferencia(d) {
+    var s = String(d.Seccion || '');
+    var c = String(d.Concepto || '');
+    if (c === 'Descripcion') { return firmaDesc(d.Excel, d.Odoo); }
+    if (s === 'Datos' && c === 'Fecha') { return firmaPar('FECHA', d.Excel, d.Odoo); }
+    if (s === 'Datos' && c === 'Direccion') { return firmaPar('DIR', d.Excel, d.Odoo); }
+    if (s === 'Cupos' && c === 'DMC') { return firmaPar('DMC', d.Excel, d.Odoo); }
+    if (s === 'Cupos' && c === 'Tipo de servicio') { return firmaPar('MOD', d.Excel, d.Odoo); }
+    if (s === 'Cupos' && c.indexOf('Cupos ') === 0) {
+      return firmaPar('CUPOS|' + sigTexto(c.slice(6)), d.Excel, d.Odoo);
+    }
+    return firmaPar('AV|' + sigTexto(s) + '|' + sigTexto(c), d.Excel, d.Odoo);
+  }
+
+  // Firma de una fila del bloque "Fecha y direccion" / "Cupos y modalidad".
+  function firmaMeta(concepto, a, b) {
+    var c = String(concepto || '');
+    if (c === 'Fecha') { return firmaPar('FECHA', a, b); }
+    if (c === 'Dirección' || c === 'Direccion') { return firmaPar('DIR', a, b); }
+    if (c === 'Modalidad') { return firmaPar('MOD', a, b); }
+    if (c === 'DMC') { return firmaPar('DMC', a, b); }
+    if (c === 'Vianda') { return firmaPar('CUPOS|VIANDA', a, b); }
+    if (c === 'Comedor') { return firmaPar('CUPOS|COMEDOR', a, b); }
+    if (c === 'Listo consumo') { return firmaPar('CUPOS|LISTO CONSUMO', a, b); }
+    return firmaPar('META|' + sigTexto(c), a, b);
+  }
+
+  // Vuelve a calcular que diferencias quedan en una fila de productos
+  // despues de descontar las que el usuario marco como no importantes.
+  function flagsFila(r) {
+    var f = { cant: !!r.difCant, uni: !!r.difUni, desc: !!r.difDesc };
+    if (!r.izq || !r.der) { return f; }
+    if (f.desc && esIgnorada(firmaDesc(r.izq.producto, r.der.producto))) { f.desc = false; }
+    if (f.uni && esIgnorada(firmaUni(r.izq.producto, r.izq.unidad, r.der.unidad))) { f.uni = false; }
+    if (f.cant && esIgnorada(firmaCant(r.izq.producto, r.izq.cantidad, r.der.cantidad))) { f.cant = false; }
+    return f;
+  }
+
+  function firmaFila(r, tipo) {
+    if (!r.izq || !r.der) { return ''; }
+    if (tipo === 'desc') { return firmaDesc(r.izq.producto, r.der.producto); }
+    if (tipo === 'uni') { return firmaUni(r.izq.producto, r.izq.unidad, r.der.unidad); }
+    if (tipo === 'cant') { return firmaCant(r.izq.producto, r.izq.cantidad, r.der.cantidad); }
+    return '';
+  }
+
+  function firmaFaltaFila(r) {
+    if (r.estado === 'FALTA EN ODOO' && r.izq) { return firmaFalta('O', r.izq.producto); }
+    if (r.estado === 'FALTA EN EXCEL' && r.der) { return firmaFalta('E', r.der.producto); }
+    return '';
+  }
+
+  function filaEsDiferencia(r) {
+    if (r.estado === 'FALTA EN ODOO' || r.estado === 'FALTA EN EXCEL') {
+      return !esIgnorada(firmaFaltaFila(r));
+    }
+    var f = flagsFila(r);
+    return f.cant || f.uni || f.desc;
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  aprendidas = cargarAprendidas();
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function contar(e) {
+    var n = 0;
+    (e.bloques || []).forEach(function (b) {
+      (b.filas || []).forEach(function (r) {
+        if (filaEsDiferencia(r)) { n++; }
+      });
+    });
+    (e.diferencias || []).forEach(function (d) {
+      if (!SECCIONES_TABLA[d.Seccion] && !esIgnorada(firmaDiferencia(d))) { n++; }
+    });
+    return n;
+  }
+
+  // Un colegio cuenta como "con diferencias" si le queda alguna
+  // diferencia sin ignorar. Los "solo en Odoo" van en su propio chip.
+  function esConDiferencias(e) {
+    if (e.estado === 'SOLO ODOO') { return false; }
+    if (e.estado === 'SIN NOTA') { return true; }
+    return contar(e) > 0;
+  }
+
+  function coincide(e) {
+    if (filtro === 'diferencias' && !esConDiferencias(e)) { return false; }
+    if (filtro === 'sinnota' && e.estado !== 'SIN NOTA') { return false; }
+    if (filtro === 'solo' && e.estado !== 'SOLO ODOO') { return false; }
+    if (busqueda) {
+      var q = busqueda.toLowerCase();
+      var t = (String(e.escuela) + ' ' + String(e.codigo)).toLowerCase();
+      if (t.indexOf(q) < 0) { return false; }
+    }
+    return true;
+  }
+
+  function ordenar(a, b) {
+    if (orden === 'codigo') {
+      var ca = (+a.codigo) || 999999;
+      var cb = (+b.codigo) || 999999;
+      if (ca !== cb) { return ca - cb; }
+    } else if (orden === 'diferencias') {
+      var da = contar(a);
+      var db = contar(b);
+      if (da !== db) { return db - da; }
+    }
+    return String(a.escuela).localeCompare(String(b.escuela), 'es', { numeric: true, sensitivity: 'base' });
+  }
+
+  function calcularVisibles() {
+    visibles = escuelas.filter(coincide).slice().sort(ordenar);
+  }
+
+  function claseEstado(e, c) {
+    if (e.estado === 'SIN NOTA') { return 'sin'; }
+    if (e.estado === 'SOLO ODOO') { return 'solo'; }
+    return c > 0 ? 'dif' : 'ok';
+  }
+
+  function renderLista() {
+    var html = '';
+    visibles.forEach(function (e) {
+      var c = contar(e);
+      html += '<button class="item ' + claseEstado(e, c) + (e._i === sel ? ' activo' : '') + '" data-i="' + e._i + '">' +
+        '<span class="punto"></span>' +
+        '<span class="nom">' + esc(e.escuela) + '</span>' +
+        (e.codigo > 0 ? '<span class="cod">#' + e.codigo + '</span>' : '') +
+        (c > 0 ? '<span class="cuenta">' + c + '</span>' : '') +
+        '</button>';
+    });
+    $('lista').innerHTML = html || '<div class="vacio-lista">Sin colegios para este filtro.</div>';
+    $('contador').textContent = visibles.length + (visibles.length === 1 ? ' colegio' : ' colegios');
+    Array.prototype.forEach.call($('lista').querySelectorAll('.item'), function (b) {
+      b.addEventListener('click', function () {
+        sel = +b.getAttribute('data-i');
+        renderLista();
+        renderDetalle();
+      });
+    });
+  }
+
+  function valorMeta(v) {
+    var s = String(v == null ? '' : v).trim();
+    return s === '' ? '-' : s;
+  }
+
+  // Compara un dato de cabecera (modalidad, DMC, cupos) mostrando SIEMPRE
+  // el valor del Excel y el de Odoo, con "=" si coinciden o "->" si no.
+  function chip(label, a, b, estado, firma, sinDato) {
+    var va = valorMeta(a);
+    var vb = valorMeta(b);
+    var sinNota = estado === 'SIN NOTA';
+    var soloOdoo = estado === 'SOLO ODOO';
+    var ignorada = esIgnorada(firma);
+    var malo = !sinDato && !sinNota && !soloOdoo && va !== vb && !ignorada;
+    var detalle;
+    if (sinDato) {
+      detalle = esc(va) + ' <b>&mdash;</b>';
+    } else if (sinNota) {
+      detalle = esc(va) + ' <span class="op">(sin nota Odoo)</span>';
+    } else if (soloOdoo) {
+      detalle = esc(vb);
+    } else {
+      detalle = esc(va) + ' <b>' + (malo ? '&rarr;' : '=') + '</b> ' + esc(vb);
+    }
+    return '<span class="chip' + (malo ? ' malo' : '') + (ignorada ? ' ign' : '') +
+      '" title="Excel: ' + esc(va) + ' | Odoo: ' + (sinDato ? 'no informado' : esc(vb)) +
+      (ignorada ? ' (marcada como no importante)' : '') + '">' +
+      esc(label) + ': ' + detalle +
+      '</span>';
+  }
+
+  // Casilla "no importante" que acompana a cada diferencia.
+  function casilla(firma, marcada, datos) {
+    if (!firma) { return ''; }
+    datos = datos || {};
+    return '<label class="noimp" title="Marcar como diferencia no importante">' +
+      '<input type="checkbox" data-firma="' + esc(firma) + '"' +
+      ' data-tipo="' + esc(datos.tipo || '') + '"' +
+      ' data-a="' + esc(datos.a || '') + '"' +
+      ' data-b="' + esc(datos.b || '') + '"' +
+      ' data-donde="' + esc(datos.donde || '') + '"' +
+      (marcada ? ' checked' : '') + '></label>';
+  }
+
+  function filaMeta(concepto, a, b, estado, aplica, normalizar, firma) {
+    var va = valorMeta(a);
+    var vb = valorMeta(b);
+    var sinNota = estado === 'SIN NOTA';
+    var soloOdoo = estado === 'SOLO ODOO';
+    var inaplicable = aplica === false;
+    var iguales = normalizar ? textoClave(va) === textoClave(vb) : va === vb;
+    var ignorada = esIgnorada(firma);
+    var dif = !inaplicable && !sinNota && !soloOdoo && !iguales && !ignorada;
+    var marca = inaplicable ? '&mdash;' : (sinNota ? '&larr;' : (soloOdoo ? '&rarr;' : (ignorada ? '&asymp;' : (dif ? '&ne;' : '='))));
+    var cas = (!inaplicable && !sinNota && !soloOdoo && !iguales)
+      ? casilla(firma, ignorada, { tipo: concepto, a: va, b: vb })
+      : '';
+    return '<div class="meta-fila' + (dif ? ' dif' : '') + (ignorada ? ' ign' : '') + '">' +
+      '<span>' + esc(concepto) + '</span>' +
+      '<span>' + esc(va) + '</span>' +
+      '<span class="mk">' + marca + '</span>' +
+      '<span>' + esc(vb) + '</span>' +
+      '<span class="mk-casilla">' + cas + '</span>' +
+      '</div>';
+  }
+
+  // Clave del tipo de servicio para saber si una fila de cupos aplica.
+  function tipoClave(v) {
+    return String(v == null ? '' : v)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+
+  // Texto normalizado para comparar direcciones (sin acentos ni puntuacion).
+  function textoClave(v) {
+    return String(v == null ? '' : v)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().replace(/[^A-Z0-9]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function celda(item, f) {
+    if (!item) { return '<div class="celda vacia">&mdash;</div>'; }
+    return '<div class="celda">' +
+      (item.cantidad ? '<span class="cant' + (f.cant ? ' malo' : '') + '">' + esc(item.cantidad) + '</span>' : '') +
+      (item.unidad ? '<span class="uni' + (f.uni ? ' malo' : '') + '">' + esc(item.unidad) + '</span>' : '') +
+      '<span class="prod' + (f.desc ? ' malo' : '') + '">' + esc(item.producto) + '</span>' +
+      '</div>';
+  }
+
+  function fila(r, donde) {
+    var f0 = { cant: !!r.difCant, uni: !!r.difUni, desc: !!r.difDesc };
+    var f = flagsFila(r);
+    var faltaO = r.estado === 'FALTA EN ODOO';
+    var faltaE = r.estado === 'FALTA EN EXCEL';
+    var firmaFal = (faltaO || faltaE) ? firmaFaltaFila(r) : '';
+    var ignFal = !!firmaFal && esIgnorada(firmaFal);
+    var lineas = [];
+
+    if (faltaO || faltaE) {
+      var etiqueta = faltaO ? 'Falta en Odoo' : 'Falta en Excel';
+      var prod = (faltaO ? (r.izq && r.izq.producto) : (r.der && r.der.producto)) || '';
+      lineas.push('<div class="marca-linea">' +
+        '<span class="m ' + (ignFal ? 'ign' : 'fal') + '">' + etiqueta + '</span>' +
+        casilla(firmaFal, ignFal, { tipo: etiqueta, a: prod, b: '', donde: donde }) +
+        '</div>');
+    } else {
+      if (f0.cant) {
+        lineas.push('<div class="marca-linea">' +
+          '<span class="m ' + (f.cant ? 'c-cant' : 'ign') + '">Cantidad</span>' +
+          casilla(firmaFila(r, 'cant'), !f.cant, { tipo: 'Cantidad', a: r.izq.cantidad, b: r.der.cantidad, donde: donde }) +
+          '</div>');
+      }
+      if (f0.uni) {
+        lineas.push('<div class="marca-linea">' +
+          '<span class="m ' + (f.uni ? 'c-uni' : 'ign') + '">Unidad</span>' +
+          casilla(firmaFila(r, 'uni'), !f.uni, { tipo: 'Unidad', a: r.izq.unidad, b: r.der.unidad, donde: donde }) +
+          '</div>');
+      }
+      if (f0.desc) {
+        lineas.push('<div class="marca-linea">' +
+          '<span class="m ' + (f.desc ? 'c-desc' : 'ign') + '">Descripcion</span>' +
+          casilla(firmaFila(r, 'desc'), !f.desc, { tipo: 'Descripcion', a: r.izq.producto, b: r.der.producto, donde: donde }) +
+          '</div>');
+      }
+    }
+
+    var quedan = f.cant || f.uni || f.desc;
+    var dif = (faltaO || faltaE) ? !ignFal : quedan;
+    var ignorada = (faltaO || faltaE) ? ignFal : ((f0.cant || f0.uni || f0.desc) && !quedan);
+    var flags = { cant: f.cant, uni: f.uni, desc: f.desc };
+    return '<div class="fila' + (dif ? ' con-dif' : '') + (ignorada ? ' ignorada' : '') + '">' +
+      celda(r.izq, flags) +
+      '<div class="marcas">' + (lineas.length ? lineas.join('') : '<span class="m igual">=</span>') + '</div>' +
+      celda(r.der, flags) +
+      '</div>';
+  }
+
+  function renderDetalle() {
+    var cont = $('detalle');
+    var e = sel >= 0 ? escuelas[sel] : null;
+    if (!e) {
+      cont.innerHTML = '<div class="vacio">Elegi un colegio de la lista.</div>';
+      return;
+    }
+
+    var c = contar(e);
+    var estadoTxt = e.estado === 'SIN NOTA' ? 'Sin nota en Odoo'
+      : (e.estado === 'SOLO ODOO' ? 'Solo en Odoo'
+        : (c > 0 ? c + (c === 1 ? ' diferencia' : ' diferencias') : 'Sin diferencias'));
+
+    var html = '';
+    html += '<div class="cabecera">';
+    html += '<div class="titulo-colegio"><h2>' + esc(e.escuela) + '</h2>' +
+      (e.codigo > 0 ? '<span class="codigo">Codigo ' + e.codigo + '</span>' : '') +
+      '<span class="estado ' + claseEstado(e, c) + '">' + esc(estadoTxt) + '</span></div>';
+    html += '<div class="navegacion">' +
+      '<button id="btnPrev" title="Colegio anterior">&#8592;</button>' +
+      '<span id="posicion"></span>' +
+      '<button id="btnNext" title="Colegio siguiente">&#8594;</button>' +
+      '</div>';
+    html += '</div>';
+
+    html += '<div class="chips-meta">';
+    html += chip('Modalidad', e.tipoExcel, e.tipoOdoo, e.estado, firmaMeta('Modalidad', e.tipoExcel, e.tipoOdoo), e.sinCuposOdoo);
+    html += chip('DMC', e.dmcExcel, e.dmcOdoo, e.estado, firmaMeta('DMC', e.dmcExcel, e.dmcOdoo), e.sinCuposOdoo);
+    // El chip generico "Cupos" se quitó: los cupos se ven en las filas
+    // Vianda / Comedor / Listo consumo del cuadro "Cupos y modalidad".
+    if (e.fechaOdoo || e.fechaExcel) {
+      html += chip('Fecha', e.fechaExcel, e.fechaOdoo, e.estado, firmaMeta('Fecha', e.fechaExcel, e.fechaOdoo));
+    }
+    if (e.pagina) { html += '<span class="chip suave">PDF p&aacute;g. ' + e.pagina + '</span>'; }
+    if (e.archivo && DATOS.resumen && DATOS.resumen.excelArchivos > 1) {
+      html += '<span class="chip suave">Excel: ' + esc(e.archivo) + '</span>';
+    }
+    html += '</div>';
+
+    if (e.estado === 'SIN NOTA') {
+      html += '<div class="aviso">Este colegio no tiene nota en el PDF de Odoo. El remito del Excel se muestra igual para poder revisarlo.</div>';
+    }
+
+    html += '<h3 class="bloque">Fecha y direcci&oacute;n</h3>';
+    html += '<div class="meta">';
+    html += '<div class="meta-fila cab"><span>Concepto</span><span>Excel (SAE)</span><span></span><span>Odoo (PDF)</span><span></span></div>';
+    html += filaMeta('Fecha', e.fechaExcel, e.fechaOdoo, e.estado, true, false,
+      firmaMeta('Fecha', e.fechaExcel, e.fechaOdoo));
+    html += filaMeta('Dirección', e.direccionExcel, e.direccionOdoo, e.estado, true, true,
+      firmaMeta('Dirección', e.direccionExcel, e.direccionOdoo));
+    html += '</div>';
+
+    html += '<h3 class="bloque">Cupos y modalidad</h3>';
+    if (e.sinCuposOdoo) {
+      html += '<div class="vacio-bloque" style="margin-bottom:6px">Este PDF de Odoo no imprime cupos, DMC ni modalidad. Por eso se muestran con &laquo;&mdash;&raquo;.</div>';
+    }
+    html += '<div class="meta">';
+    html += '<div class="meta-fila cab"><span>Concepto</span><span>Excel (SAE)</span><span></span><span>Odoo (PDF)</span><span></span></div>';
+    var tEx = tipoClave(e.tipoExcel);
+    var tOd = tipoClave(e.tipoOdoo);
+    var aplicaVianda = tEx === 'VIANDA' || tOd === 'VIANDA';
+    var aplicaComedor = tEx === 'COMEDOR' || tOd === 'COMEDOR';
+    var aplicaListo = tEx === 'LISTO CONSUMO' || tOd === 'LISTO CONSUMO';
+    html += filaMeta('Modalidad', e.tipoExcel, e.tipoOdoo, e.estado, !e.sinCuposOdoo, false,
+      firmaMeta('Modalidad', e.tipoExcel, e.tipoOdoo));
+    html += filaMeta('DMC', e.dmcExcel, e.dmcOdoo, e.estado, !e.sinCuposOdoo, false,
+      firmaMeta('DMC', e.dmcExcel, e.dmcOdoo));
+    // La fila generica "Cupos" se quitó a pedido: se muestran solo
+    // Modalidad, DMC, Vianda, Comedor y Listo consumo.
+    html += filaMeta('Vianda', e.viandaExcel, e.viandaOdoo, e.estado, aplicaVianda && !e.sinCuposOdoo, false,
+      firmaMeta('Vianda', e.viandaExcel, e.viandaOdoo));
+    html += filaMeta('Comedor', e.comedorExcel, e.comedorOdoo, e.estado, aplicaComedor && !e.sinCuposOdoo, false,
+      firmaMeta('Comedor', e.comedorExcel, e.comedorOdoo));
+    if (aplicaListo) {
+      html += filaMeta('Listo consumo', e.listoExcel, e.listoOdoo, e.estado, aplicaListo && !e.sinCuposOdoo, false,
+        firmaMeta('Listo consumo', e.listoExcel, e.listoOdoo));
+    }
+    html += '</div>';
+
+    html += '<div class="columnas"><div>Excel (SAE)</div><div></div><div>Odoo (PDF)</div></div>';
+
+    var bloques = e.bloques || [];
+    if (!bloques.length) {
+      html += '<div class="vacio-bloque" style="margin-top:12px">No hay datos del remito del Excel para este colegio.</div>';
+    }
+    bloques.forEach(function (b) {
+      html += '<h3 class="bloque">' + esc(b.nombre) + '</h3>';
+      var filas = b.filas || [];
+      if (!filas.length) {
+        html += '<div class="vacio-bloque">Sin productos en este bloque.</div>';
+        return;
+      }
+      html += '<div class="tabla">';
+      filas.forEach(function (r) { html += fila(r, e.escuela + ' · ' + b.nombre); });
+      html += '</div>';
+    });
+
+    var otras = (e.diferencias || []).filter(function (d) {
+      if (SECCIONES_TABLA[d.Seccion]) { return false; }
+      // Fecha y direccion se muestran en su propio bloque.
+      if (d.Seccion === 'Datos') { return false; }
+      // Modalidad, DMC y Cupos ya se muestran arriba en "Cupos y modalidad".
+      if (d.Seccion === 'Cupos' && (d.Concepto === 'DMC' || d.Concepto === 'Tipo de servicio' || d.Concepto.indexOf('Cupos ') === 0)) { return false; }
+      return true;
+    });
+    if (otras.length) {
+      html += '<h3 class="bloque">Avisos</h3><div class="otras">';
+      html += '<div class="otra cab"><span>Seccion</span><span>Concepto</span><span>Excel</span><span>Odoo</span><span></span></div>';
+      otras.forEach(function (d) {
+        var firma = firmaDiferencia(d);
+        var ign = esIgnorada(firma);
+        html += '<div class="otra' + (ign ? ' ign' : '') + '">' +
+          '<span>' + esc(d.Seccion) + '</span>' +
+          '<span>' + esc(d.Concepto) + '</span>' +
+          '<span>' + esc(d.Excel) + '</span>' +
+          '<span>' + esc(d.Odoo) + '</span>' +
+          '<span class="cas">' + casilla(firma, ign, {
+            tipo: d.Concepto, a: d.Excel, b: d.Odoo, donde: e.escuela + ' · ' + d.Seccion
+          }) + '</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    (e.dietas || []).forEach(function (d) {
+      html += '<div class="dieta"><h3>Dieta especial: ' + esc(d.etiqueta) + '</h3><div class="chips-meta">' +
+        '<span class="chip suave">DMC ' + esc(d.dmc || '-') + '</span>' +
+        (d.cupos ? '<span class="chip suave">Cupos ' + esc(d.cupos) + '</span>' : '') +
+        (d.pagina ? '<span class="chip suave">PDF p&aacute;g. ' + d.pagina + '</span>' : '') +
+        '</div>';
+      (d.bloques || []).forEach(function (b) {
+        var filas = b.filas || [];
+        if (!filas.length) { return; }
+        html += '<h4 class="bloque">' + esc(b.nombre) + '</h4><div class="tabla">';
+        filas.forEach(function (r) { html += fila(r, e.escuela + ' · Dieta ' + d.etiqueta); });
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+
+    cont.innerHTML = html;
+    if (ultimoSel !== sel) {
+      cont.scrollTop = 0;
+      ultimoSel = sel;
+    }
+
+    Array.prototype.forEach.call(cont.querySelectorAll('input[data-firma]'), function (inp) {
+      inp.addEventListener('change', function () { alternarAprendida(inp); });
+    });
+
+    var idx = visibles.indexOf(e);
+    $('posicion').textContent = (idx >= 0 ? (idx + 1) : '-') + ' / ' + visibles.length;
+    $('btnPrev').disabled = idx <= 0;
+    $('btnNext').disabled = idx < 0 || idx >= visibles.length - 1;
+    $('btnPrev').addEventListener('click', function () { mover(-1); });
+    $('btnNext').addEventListener('click', function () { mover(1); });
+  }
+
+  function mover(delta) {
+    var idx = visibles.indexOf(escuelas[sel]);
+    var n = idx + delta;
+    if (n < 0 || n >= visibles.length) { return; }
+    sel = visibles[n]._i;
+    renderLista();
+    renderDetalle();
+    var activo = document.querySelector('#lista .item.activo');
+    if (activo && activo.scrollIntoView) { activo.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  // --- diferencias marcadas como no importantes ---
+  function alternarAprendida(inp) {
+    var firma = inp.getAttribute('data-firma');
+    if (!firma) { return; }
+    if (inp.checked) {
+      var hoy = new Date();
+      aprendidas[firma] = {
+        tipo: inp.getAttribute('data-tipo') || 'Diferencia',
+        a: inp.getAttribute('data-a') || '',
+        b: inp.getAttribute('data-b') || '',
+        donde: inp.getAttribute('data-donde') || '',
+        cuando: ('0' + hoy.getDate()).slice(-2) + '/' +
+          ('0' + (hoy.getMonth() + 1)).slice(-2) + '/' + hoy.getFullYear()
+      };
+    } else {
+      delete aprendidas[firma];
+    }
+    guardarAprendidas();
+    refrescar();
+    if (!$('aprendidas').hidden) { renderAprendidas(); }
+  }
+
+  function actualizarBotonAprendidas() {
+    var n = Object.keys(aprendidas).length;
+    var el = $('nAprendidas');
+    if (el) { el.textContent = n; }
+    var b = $('btnAprendidas');
+    if (b) { b.classList.toggle('con-reglas', n > 0); }
+  }
+
+  function renderAprendidas() {
+    var claves = Object.keys(aprendidas);
+    claves.sort(function (x, y) {
+      var A = aprendidas[x] || {}, B = aprendidas[y] || {};
+      return String(A.tipo + ' ' + A.a).localeCompare(String(B.tipo + ' ' + B.a), 'es', { sensitivity: 'base' });
+    });
+    var html = '';
+    if (!claves.length) {
+      html = '<div class="vacio-bloque">Todav&iacute;a no marcaste ninguna diferencia como no importante. ' +
+        'Tild&aacute; la casilla que aparece al lado de cada diferencia.</div>';
+    } else {
+      html = '<div class="apr-lista">';
+      claves.forEach(function (k) {
+        var r = aprendidas[k] || {};
+        html += '<div class="apr-item">' +
+          '<label class="noimp" title="Destildar para volver a mostrar la diferencia"><input type="checkbox" checked data-apr="' + esc(k) + '"></label>' +
+          '<span class="apr-tipo">' + esc(r.tipo || 'Diferencia') + '</span>' +
+          '<span class="apr-txt">' + esc(r.a || '-') +
+          (r.b ? ' <b>&ne;</b> ' + esc(r.b) : '') + '</span>' +
+          (r.donde ? '<span class="apr-donde">' + esc(r.donde) + '</span>' : '') +
+          '</div>';
+      });
+      html += '</div>';
+    }
+    $('listaAprendidas').innerHTML = html;
+    Array.prototype.forEach.call($('listaAprendidas').querySelectorAll('input[data-apr]'), function (inp) {
+      inp.addEventListener('change', function () {
+        delete aprendidas[inp.getAttribute('data-apr')];
+        guardarAprendidas();
+        renderAprendidas();
+        refrescar();
+      });
+    });
+  }
+
+  function refrescar() {
+    var actual = sel >= 0 ? escuelas[sel] : null;
+    calcularVisibles();
+    if (visibles.indexOf(actual) < 0) {
+      sel = visibles.length ? visibles[0]._i : -1;
+    }
+    renderLista();
+    actualizarCabecera();
+    renderDetalle();
+  }
+
+  // --- resumen ---
+  function actualizarCabecera() {
+    var r = DATOS.resumen || {};
+    var conDif = 0;
+    escuelas.forEach(function (e) { if (esConDiferencias(e)) { conDif++; } });
+    var nIgn = Object.keys(aprendidas).length;
+    $('subtitulo').textContent =
+      (DATOS.excel ? 'Excel: ' + DATOS.excel : '') +
+      (DATOS.pdf ? '   |   PDF: ' + DATOS.pdf : '') +
+      (DATOS.generado ? '   |   ' + DATOS.generado : '');
+
+    $('chips').innerHTML =
+      '<span class="chip suave"><b>' + (r.establecimientos || 0) + '</b> establecimientos</span>' +
+      (r.excelArchivos > 1 ? '<span class="chip suave"><b>' + r.excelArchivos + '</b> Excel cargados</span>' : '') +
+      '<span class="chip rojo"><b>' + conDif + '</b> con diferencias</span>' +
+      '<span class="chip ambar"><b>' + (r.sinNotaOdoo || 0) + '</b> sin nota en Odoo</span>' +
+      (r.soloOdoo ? '<span class="chip"><b>' + r.soloOdoo + '</b> solo en Odoo</span>' : '') +
+      (r.dietas ? '<span class="chip"><b>' + r.dietas + '</b> dieta especial</span>' : '') +
+      (nIgn ? '<span class="chip ign"><b>' + nIgn + '</b> diferencia' + (nIgn === 1 ? '' : 's') + ' ignorada' + (nIgn === 1 ? '' : 's') + '</span>' : '') +
+      '<span class="chip suave"><b>' + (r.filas || 0) + '</b> filas comparadas</span>';
+  }
+
+  // Guarda el JSON dentro del propio HTML para que "Descargar HTML"
+  // conserve la ultima comparacion hecha en el navegador.
+  function guardarDatosEnHtml(datos) {
+    var el = document.getElementById('datos');
+    if (!el) { return; }
+    var json = JSON.stringify(datos);
+    json = json.replace(/<\//g, '<\\/');
+    json = json.replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    el.textContent = json;
+  }
+
+  function aplicarDatos(nuevos) {
+    DATOS = nuevos || {};
+    guardarDatosEnHtml(DATOS);
+    escuelas = prepararEscuelas(DATOS.escuelas || []);
+    filtro = 'todas';
+    orden = 'nombre';
+    busqueda = '';
+    $('buscar').value = '';
+    $('filtro').value = 'todas';
+    $('orden').value = 'nombre';
+    sel = escuelas.length ? escuelas[0]._i : -1;
+    actualizarCabecera();
+    refrescar();
+  }
+
+  // --- tema claro / oscuro ---
+  function temaActual() {
+    return document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro';
+  }
+
+  function actualizarBotonTema() {
+    var b = $('btnTema');
+    if (!b) { return; }
+    var oscuro = temaActual() === 'oscuro';
+    b.textContent = oscuro ? 'Tema claro' : 'Tema oscuro';
+    b.title = oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+  }
+
+  function aplicarTema(t) {
+    t = t === 'oscuro' ? 'oscuro' : 'claro';
+    document.documentElement.setAttribute('data-tema', t);
+    actualizarBotonTema();
+    try { localStorage.setItem('remitos.tema', t); } catch (e) { }
+  }
+
+  $('btnTema').addEventListener('click', function () {
+    aplicarTema(temaActual() === 'oscuro' ? 'claro' : 'oscuro');
+  });
+
+  // --- controles ---
+  $('buscar').addEventListener('input', function () { busqueda = this.value.trim(); refrescar(); });
+  $('filtro').addEventListener('change', function () { filtro = this.value; refrescar(); });
+  $('orden').addEventListener('change', function () { orden = this.value; refrescar(); });
+
+  $('btnImprimir').addEventListener('click', function () { window.print(); });
+
+  // --- carga de archivos nuevos (Excel + PDF en el navegador) ---
+  function estado(msg, pct, error) {
+    var el = $('cargaEstado');
+    el.textContent = msg || '';
+    el.className = error ? 'error' : '';
+    var barra = $('barraCarga').firstChild;
+    if (barra) {
+      var p = (pct == null || isNaN(pct)) ? 0 : Math.max(0, Math.min(1, pct));
+      barra.style.width = (p * 100).toFixed(0) + '%';
+    }
+  }
+
+  function leerArchivo(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(fr.result); };
+      fr.onerror = function () { rej(fr.error || new Error('No se pudo leer el archivo.')); };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+
+  function nombreArchivosExcel() {
+    return archivosExcel.map(function (a) { return a.nombre; }).join(' + ');
+  }
+
+  function mostrarExcel() {
+    var el = $('nomExcel');
+    var zona = $('dzExcel');
+    var lista = $('listaExcel');
+    if (!archivosExcel.length) {
+      el.textContent = 'Arrastrá uno o varios archivos acá o hacé clic para elegirlos';
+      zona.classList.remove('con-archivo');
+      if (lista) { lista.hidden = true; lista.innerHTML = ''; }
+      return;
+    }
+    if (archivosExcel.length === 1) {
+      el.textContent = archivosExcel[0].nombre;
+    } else {
+      el.textContent = archivosExcel.length + ' archivos: ' + nombreArchivosExcel();
+    }
+    zona.classList.add('con-archivo');
+    if (lista) {
+      lista.hidden = false;
+      lista.innerHTML = archivosExcel.map(function (a, i) {
+        return '<span class="excel-chip"><span>' + esc(a.nombre) + '</span>' +
+          '<button type="button" data-i="' + i + '" title="Quitar este Excel">&times;</button></span>';
+      }).join('');
+    }
+  }
+
+  function actualizarBotonComparar() {
+    var listo = !!bufferPdf;
+    $('btnComparar').disabled = !listo;
+    if (listo) { estado('Listo para comparar.', 0); }
+    else { estado('Elegí el PDF de Odoo (los Excel son opcionales).', 0); }
+  }
+
+  async function asignarExcel(files) {
+    var lista = Array.prototype.slice.call(files || []);
+    var validos = lista.filter(function (f) { return /\.(xlsm|xlsx)$/i.test(f.name || ''); });
+    if (!validos.length) {
+      estado('El Excel debe ser un archivo .xlsm o .xlsx.', 0, true);
+      return;
+    }
+    try {
+      var sumados = 0;
+      for (var i = 0; i < validos.length; i++) {
+        estado('Leyendo ' + validos[i].name + ' (' + (i + 1) + ' de ' + validos.length + ')...', i / validos.length);
+        var buffer = await leerArchivo(validos[i]);
+        // Si ya estaba cargado un archivo con el mismo nombre, se reemplaza;
+        // si es nuevo, se suma a los que ya estaban elegidos.
+        var igual = -1;
+        for (var j = 0; j < archivosExcel.length; j++) {
+          if (archivosExcel[j].nombre === validos[i].name) { igual = j; break; }
+        }
+        if (igual >= 0) {
+          archivosExcel[igual] = { nombre: validos[i].name, buffer: buffer };
+        } else {
+          archivosExcel.push({ nombre: validos[i].name, buffer: buffer });
+          sumados++;
+        }
+      }
+      mostrarExcel();
+      actualizarBotonComparar();
+      if (sumados > 0) {
+        estado((sumados === 1 ? 'Se sumó 1 Excel' : 'Se sumaron ' + sumados + ' Excel') +
+          '. Total: ' + archivosExcel.length + '.', 0);
+      }
+    } catch (e) {
+      estado('Error al leer el archivo: ' + (e && e.message ? e.message : e), 0, true);
+    }
+  }
+
+  async function asignarPdf(file) {
+    if (!file) { return; }
+    if (!/\.pdf$/i.test(file.name || '')) {
+      estado('El PDF debe ser un archivo .pdf.', 0, true);
+      return;
+    }
+    estado('Leyendo ' + file.name + '...', 0);
+    try {
+      bufferPdf = await leerArchivo(file);
+      nombrePdf = file.name || '';
+      $('nomPdf').textContent = nombrePdf;
+      $('dzPdf').classList.add('con-archivo');
+      actualizarBotonComparar();
+    } catch (e) {
+      estado('Error al leer el archivo: ' + (e && e.message ? e.message : e), 0, true);
+    }
+  }
+
+  // Acepta uno o varios archivos y los reparte segun la extension.
+  function asignarArchivos(files) {
+    var lista = Array.prototype.slice.call(files || []);
+    var excels = lista.filter(function (f) { return /\.(xlsm|xlsx)$/i.test(f.name || ''); });
+    var pdfs = lista.filter(function (f) { return /\.pdf$/i.test(f.name || ''); });
+    if (pdfs.length) { asignarPdf(pdfs[0]); }
+    if (excels.length) { asignarExcel(excels); }
+    if (!excels.length && !pdfs.length) {
+      estado('Elegí archivos .xlsm/.xlsx y el PDF de Odoo.', 0, true);
+    }
+  }
+
+  function prepararZona(idZona, idInput, tipo) {
+    var zona = $(idZona);
+    var input = $(idInput);
+    input.addEventListener('change', function () {
+      if (tipo === 'excel') {
+        asignarExcel(input.files);
+      } else {
+        asignarPdf(input.files && input.files[0]);
+      }
+      input.value = '';
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation();
+        zona.classList.add('activo');
+      });
+    });
+    ['dragleave', 'dragend'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation();
+        zona.classList.remove('activo');
+      });
+    });
+    zona.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      zona.classList.remove('activo');
+      var f = e.dataTransfer && e.dataTransfer.files;
+      if (!f || !f.length) { return; }
+      if (tipo === 'excel') { asignarExcel(f); }
+      else { asignarPdf(f[0]); }
+    });
+  }
+
+  prepararZona('dzExcel', 'inExcel', 'excel');
+  prepararZona('dzPdf', 'inPdf', 'pdf');
+
+  $('btnCargar').addEventListener('click', function () {
+    var c = $('carga');
+    c.hidden = !c.hidden;
+    if (!c.hidden) { actualizarBotonComparar(); }
+  });
+
+  $('btnQuitarExcel').addEventListener('click', function () {
+    archivosExcel = [];
+    mostrarExcel();
+    actualizarBotonComparar();
+  });
+
+  $('listaExcel').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-i]') : null;
+    if (!b) { return; }
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    if (isNaN(i) || i < 0 || i >= archivosExcel.length) { return; }
+    var quitado = archivosExcel[i].nombre;
+    archivosExcel.splice(i, 1);
+    mostrarExcel();
+    actualizarBotonComparar();
+    if (archivosExcel.length) { estado('Se quitó ' + quitado + '.', 0); }
+  });
+
+  $('btnCerrarCarga').addEventListener('click', function () { $('carga').hidden = true; });
+
+  // --- actualizar la app ---
+  var VERSION_APP = '';
+  (function () {
+    var m = document.querySelector('meta[name="app-version"]');
+    VERSION_APP = m ? String(m.getAttribute('content') || '') : '';
+  })();
+
+  var textoActualizacion = '';
+  var actualizacionNube = null;
+
+  function actEstado(msg, error) {
+    var el = $('actEstado');
+    el.textContent = msg || '';
+    el.className = error ? 'error' : '';
+  }
+
+  function leerTextoArchivo(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result || '')); };
+      fr.onerror = function () { rej(fr.error || new Error('No se pudo leer el archivo.')); };
+      fr.readAsText(file, 'utf-8');
+    });
+  }
+
+  function esAppRemitos(texto) {
+    return typeof texto === 'string' && texto.length > 50000 &&
+      texto.indexOf('id="datos"') >= 0 && texto.indexOf('MotorRemitos') >= 0;
+  }
+
+  function versionDeHtml(texto) {
+    var m = /<meta\s+name="app-version"\s+content="([^"]*)"/i.exec(texto || '');
+    return m ? m[1] : '';
+  }
+
+  async function elegirActualizacion(file) {
+    if (!file) { return; }
+    if (!/\.html?$/i.test(file.name || '')) {
+      actEstado('El archivo de la versión nueva debe ser .html.', true);
+      return;
+    }
+    actEstado('Leyendo ' + file.name + '...', false);
+    try {
+      var texto = await leerTextoArchivo(file);
+      if (!esAppRemitos(texto)) {
+        textoActualizacion = '';
+        $('btnAplicarActualizacion').disabled = true;
+        actEstado('Ese archivo no parece ser una versión de esta app.', true);
+        return;
+      }
+      textoActualizacion = texto;
+      $('nomActualizar').textContent = file.name;
+      $('dzActualizar').classList.add('con-archivo');
+      $('btnAplicarActualizacion').disabled = false;
+      var v = versionDeHtml(texto);
+      actEstado('Versión del archivo: ' + fechaBonita(v) + '.', false);
+    } catch (e) {
+      textoActualizacion = '';
+      $('btnAplicarActualizacion').disabled = true;
+      actEstado('Error al leer el archivo: ' + (e && e.message ? e.message : e), true);
+    }
+  }
+
+  function descargarTexto(texto, nombre) {
+    var blob = new Blob([texto], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) { a.parentNode.removeChild(a); } }, 1500);
+  }
+
+  function aplicarActualizacion(descargarCopia) {
+    if (!textoActualizacion) { return; }
+    var ok = window.confirm('Se va a cargar la versión nueva en esta ventana.\n\n' +
+      'Tus diferencias marcadas como no importantes se conservan.\n\n' +
+      '¿Continuar?');
+    if (!ok) { return; }
+    try { guardarAprendidas(); } catch (e) { }
+    if (descargarCopia) {
+      try { descargarTexto(textoActualizacion, 'Remitos_SAE_vs_Odoo.html'); } catch (e) { }
+    }
+    document.open();
+    document.write(textoActualizacion);
+    document.close();
+  }
+
+  function fechaBonita(v) {
+    v = String(v || '').trim();
+    if (!v) { return 'sin dato'; }
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(v);
+    if (m) {
+      return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] + ':' + m[5] : '');
+    }
+    var d = Date.parse(v);
+    if (!isNaN(d)) {
+      var f = new Date(d);
+      return ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + '/' +
+        f.getFullYear() + ' ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2);
+    }
+    return v;
+  }
+
+  // --- direccion de la nube ---
+  var URL_NUBE = '';
+
+  function leerUrlNube() {
+    var base = '';
+    var m = document.querySelector('meta[name="app-update-url"]');
+    if (m) { base = String(m.getAttribute('content') || '').trim(); }
+    try {
+      var g = localStorage.getItem('remitos.actualizaciones.url');
+      if (g) { base = String(g).trim(); }
+    } catch (e) { }
+    if (/^__[A-Z_]+__$/.test(base)) { base = ''; }
+    return base;
+  }
+
+  function normalizarUrlNube(u) {
+    u = String(u || '').trim();
+    if (!u) { return ''; }
+    if (!/^(https?:\/\/|\.{0,2}\/|\/)/i.test(u)) { u = 'https://' + u; }
+    return u;
+  }
+
+  function baseNube(u) {
+    u = normalizarUrlNube(u);
+    if (!u) { return ''; }
+    if (/^(\.{0,2}\/|\/)/.test(u)) { return u.replace(/\/?$/, '/'); }
+    if (/\.(html?|json|js)(\?.*)?$/i.test(u)) {
+      return u.replace(/[^\/?#]*(\?.*)?$/, '');
+    }
+    return u.replace(/\/+$/, '') + '/';
+  }
+
+  function urlAppNube(u, info) {
+    u = normalizarUrlNube(u);
+    if (!u) { return ''; }
+    if (/\.html?(\?.*)?$/i.test(u)) { return u; }
+    return baseNube(u) + ((info && info.archivo) || 'Remitos_SAE_vs_Odoo.html');
+  }
+
+  // Algunos servidores (Netlify, por ejemplo) redirigen "archivo.html" a una
+  // direccion sin extension y en minusculas. Esa redireccion no deja leer el
+  // archivo, asi que se prueban todas las variantes hasta que una responda.
+  function urlsAppNube(u, info) {
+    var archivo = (info && info.archivo) || 'Remitos_SAE_vs_Odoo.html';
+    var lista = [];
+    function agregar(x) {
+      if (x && lista.indexOf(x) < 0) { lista.push(x); }
+    }
+    agregar(urlAppNube(u, info));
+    var base = baseNube(u);
+    if (base) {
+      var sinExt = archivo.replace(/\.html?$/i, '');
+      agregar(base + sinExt);
+      agregar(base + sinExt.toLowerCase());
+      agregar(base + archivo.toLowerCase());
+    }
+    return lista;
+  }
+
+  function esMasNueva(nueva, actual) {
+    nueva = String(nueva || '').trim();
+    actual = String(actual || '').trim();
+    if (!nueva) { return false; }
+    if (!actual) { return true; }
+    if (nueva === actual) { return false; }
+    if (/^\d{4}-\d{2}-\d{2}/.test(nueva) && /^\d{4}-\d{2}-\d{2}/.test(actual)) {
+      return nueva > actual;
+    }
+    return true;
+  }
+
+  function marcarActualizacion(info, base) {
+    if (!info || !info.version) { return; }
+    if (!esMasNueva(info.version, VERSION_APP)) {
+      actualizacionNube = null;
+      actualizarAviso();
+      return;
+    }
+    actualizacionNube = {
+      version: info.version,
+      archivo: info.archivo || '',
+      base: base || '',
+      generado: info.generado || ''
+    };
+    var b = $('btnActualizar');
+    if (b) {
+      b.classList.add('hay-actualizacion');
+      b.title = 'Hay una versión nueva: ' + fechaBonita(info.version);
+    }
+    var n = $('nActualizar');
+    if (n) { n.hidden = false; }
+    actualizarAviso();
+  }
+
+  function actualizarAviso() {
+    var caja = $('avisoActualizacion');
+    if (!caja) { return; }
+    if (!actualizacionNube) { caja.hidden = true; return; }
+    caja.hidden = false;
+    $('avisoTexto').textContent = 'Actualización disponible: ' +
+      fechaBonita(actualizacionNube.version) +
+      ' (instalada: ' + fechaBonita(VERSION_APP) + ').';
+  }
+
+  // Pregunta a la nube si hay una version nueva. Primero prueba "version.json"
+  // y, si el servidor no lo permite, "version.js" (se carga como script y
+  // funciona en casi cualquier servidor).
+  function consultarNube(urlBase, alTerminar) {
+    var base = baseNube(urlBase);
+    if (!base) { if (alTerminar) { alTerminar(null); } return; }
+    var hecho = false;
+    function listo(info) {
+      if (hecho) { return; }
+      hecho = true;
+      if (alTerminar) { alTerminar(info); }
+    }
+    function porScript() {
+      var s = document.createElement('script');
+      var terminado = false;
+      var t = setTimeout(function () {
+        if (terminado) { return; }
+        terminado = true;
+        listo(null);
+      }, 8000);
+      s.onload = function () {
+        if (terminado) { return; }
+        terminado = true;
+        clearTimeout(t);
+        listo(window.REMOTOS_VERSION || null);
+      };
+      s.onerror = function () {
+        if (terminado) { return; }
+        terminado = true;
+        clearTimeout(t);
+        listo(null);
+      };
+      s.src = base + 'version.js?t=' + Date.now();
+      document.head.appendChild(s);
+    }
+    fetch(base + 'version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && j.version) { listo(j); } else { porScript(); }
+      })
+      .catch(function () { porScript(); });
+  }
+
+  function buscarActualizacion(manual) {
+    var base = URL_NUBE;
+    if (!base && /^https?:$/i.test(location.protocol)) { base = './'; }
+    if (!base) {
+      if (manual) {
+        actEstado('Pegá la dirección de la nube y tocá "Guardar dirección".', true);
+      }
+      return;
+    }
+    if (manual) { actEstado('Buscando actualizaciones...', false); }
+    consultarNube(base, function (info) {
+      if (!info || !info.version) {
+        if (manual) {
+          actEstado('No se pudo consultar la nube. Revisá la dirección o cargá el archivo .html a mano.', true);
+        }
+        return;
+      }
+      marcarActualizacion(info, base);
+      if (manual) {
+        actEstado(actualizacionNube
+          ? 'Hay una versión nueva: ' + fechaBonita(info.version) + '.'
+          : 'Ya tenés la última versión (' + fechaBonita(VERSION_APP) + ').', false);
+      }
+    });
+  }
+
+  $('btnActualizar').addEventListener('click', function () {
+    var s = $('actualizar');
+    s.hidden = !s.hidden;
+    if (!s.hidden) {
+      $('verInstalada').textContent = fechaBonita(VERSION_APP);
+      $('inUrlNube').value = URL_NUBE;
+      actualizarAviso();
+      actEstado(textoActualizacion ? '' : 'Elegí el archivo .html de la versión nueva o descargala de la nube.', false);
+      buscarActualizacion(false);
+    }
+  });
+
+  $('btnCerrarActualizar').addEventListener('click', function () { $('actualizar').hidden = true; });
+  $('btnAplicarActualizacion').addEventListener('click', function () { aplicarActualizacion(false); });
+
+  $('btnGuardarUrl').addEventListener('click', function () {
+    var u = normalizarUrlNube($('inUrlNube').value);
+    URL_NUBE = u;
+    try { localStorage.setItem('remitos.actualizaciones.url', u); } catch (e) { }
+    var m = document.querySelector('meta[name="app-update-url"]');
+    if (m) { m.setAttribute('content', u); }
+    $('inUrlNube').value = u;
+    if (!u) {
+      actualizacionNube = null;
+      actualizarAviso();
+      actEstado('Dirección borrada: la app no va a buscar actualizaciones.', false);
+      return;
+    }
+    buscarActualizacion(true);
+  });
+
+  $('btnBuscarAct').addEventListener('click', function () { buscarActualizacion(true); });
+  $('inActualizar').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    elegirActualizacion(f);
+  });
+
+  (function () {
+    var zona = $('dzActualizar');
+    zona.addEventListener('dragover', function (e) { e.preventDefault(); zona.classList.add('activo'); });
+    zona.addEventListener('dragleave', function (e) { e.preventDefault(); zona.classList.remove('activo'); });
+    zona.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      zona.classList.remove('activo');
+      var f = e.dataTransfer && e.dataTransfer.files;
+      if (f && f.length) { elegirActualizacion(f[0]); }
+    });
+  })();
+
+  $('btnActualizarSitio').addEventListener('click', async function () {
+    if (!actualizacionNube) { return; }
+    var lista = urlsAppNube(actualizacionNube.base, actualizacionNube);
+    var destino = lista[0] || '';
+    actEstado('Descargando la versión nueva (' + fechaBonita(actualizacionNube.version) + ')...', false);
+    var texto = null;
+    for (var i = 0; i < lista.length && texto === null; i++) {
+      var url = lista[i];
+      try {
+        var r = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) { continue; }
+        var t = await r.text();
+        if (esAppRemitos(t)) { texto = t; }
+      } catch (e) { }
+    }
+    if (texto !== null) {
+      textoActualizacion = texto;
+      actEstado('', false);
+      aplicarActualizacion(true);
+      return;
+    }
+    actEstado('No se pudo descargar automáticamente. Se abrió la nube: descargá el archivo y elegilo acá.', true);
+    try { window.open(destino, '_blank'); } catch (e2) { }
+  });
+
+  URL_NUBE = leerUrlNube();
+  buscarActualizacion(false);
+
+  $('btnComparar').addEventListener('click', async function () {
+    if (!bufferPdf) { return; }
+    if (typeof MotorRemitos === 'undefined' || !MotorRemitos.comparar) {
+      estado('Esta copia de la app no incluye el motor de comparación.', 0, true);
+      return;
+    }
+    var boton = this;
+    boton.disabled = true;
+    estado('Comparando...', 0.01);
+    try {
+      var nuevos = await MotorRemitos.comparar({
+        excelArchivos: archivosExcel,
+        excelName: nombreArchivosExcel(),
+        pdfBuffer: bufferPdf,
+        pdfName: nombrePdf,
+        onProgress: function (m, p) { estado(m, p); }
+      });
+      aplicarDatos(nuevos);
+      var r = nuevos.resumen || {};
+      var partes = ['Comparación lista: ' + (r.establecimientos || 0) + ' establecimientos'];
+      if (!archivosExcel.length) { partes = ['PDF leído: ' + (r.soloOdoo || 0) + ' establecimientos (sin Excel)']; }
+      if (r.excelArchivos > 1) { partes.push(r.excelArchivos + ' Excel'); }
+      if (r.excelRepetidas) { partes.push(r.excelRepetidas + ' colegios repetidos: se usó el primero'); }
+      estado(partes.join(' · ') + '.', 1);
+    } catch (e) {
+      estado('Error al comparar: ' + (e && e.message ? e.message : e), 0, true);
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  $('btnDescargar').addEventListener('click', function () {
+    var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Remitos_SAE_vs_Odoo.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) { a.parentNode.removeChild(a); } }, 1500);
+  });
+
+  // --- panel de diferencias aprendidas ---
+  $('btnAprendidas').addEventListener('click', function () {
+    var p = $('aprendidas');
+    p.hidden = !p.hidden;
+    if (!p.hidden) { renderAprendidas(); }
+  });
+
+  $('btnCerrarAprendidas').addEventListener('click', function () { $('aprendidas').hidden = true; });
+
+  $('btnBorrarAprendidas').addEventListener('click', function () {
+    if (!Object.keys(aprendidas).length) { return; }
+    if (!window.confirm('¿Borrar todas las diferencias marcadas como no importantes?')) { return; }
+    aprendidas = {};
+    guardarAprendidas();
+    renderAprendidas();
+    refrescar();
+  });
+
+  $('btnExportarAprendidas').addEventListener('click', function () {
+    var data = JSON.stringify({ version: 1, reglas: aprendidas }, null, 2);
+    var blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Diferencias_aprendidas.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) { a.parentNode.removeChild(a); } }, 1500);
+  });
+
+  $('btnImportarAprendidas').addEventListener('click', function () { $('inAprendidas').click(); });
+
+  $('inAprendidas').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) { return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var j = JSON.parse(String(fr.result || ''));
+        var reglas = (j && j.reglas && typeof j.reglas === 'object') ? j.reglas : j;
+        if (!reglas || typeof reglas !== 'object' || Array.isArray(reglas)) {
+          throw new Error('Formato inválido');
+        }
+        Object.keys(reglas).forEach(function (k) { aprendidas[k] = reglas[k] || {}; });
+        guardarAprendidas();
+        renderAprendidas();
+        refrescar();
+      } catch (e) {
+        window.alert('No se pudo leer el archivo de diferencias aprendidas.');
+      }
+    };
+    fr.readAsText(f);
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target && ev.target.tagName ? ev.target.tagName : '';
+    if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') { return; }
+    if (ev.key === 'ArrowDown') { mover(1); ev.preventDefault(); }
+    else if (ev.key === 'ArrowUp') { mover(-1); ev.preventDefault(); }
+  });
+
+  actualizarBotonTema();
+  actualizarBotonAprendidas();
+  actualizarCabecera();
+  refrescar();
+})();
+</script>
+</body>
+</html>

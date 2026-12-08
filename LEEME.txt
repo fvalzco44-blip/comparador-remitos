@@ -1,0 +1,282 @@
+============================================================
+ COMPARADOR DE REMITOS - SAE vs ODOO
+============================================================
+
+Que hace
+--------
+Compara, establecimiento por establecimiento, el remito del SAE
+(Excel) contra el remito de Odoo (PDF) y marca CUALQUIER diferencia:
+
+  - Descripcion del producto
+  - Unidad de medida (Kg / Un / L / Kg-Un ...)
+  - Cantidad (incluye cantidades compuestas tipo "97,3/1390")
+  - Fecha del remito
+  - Direccion del establecimiento
+  - Cupos / tipo de servicio (DMC, Comedor, Vianda, Listo Consumo, SAM LANUS)
+  - Productos que estan en uno y no en el otro
+  - Establecimientos sin nota en Odoo o que solo estan en Odoo
+
+No modifica los archivos de entrada: trabaja sobre una copia del Excel.
+
+
+Como se usa
+-----------
+1. Doble clic en "Iniciar.vbs".
+
+2. En "Excel SAE" toca "Elegir..." y selecciona la planilla del SAE
+   (por ejemplo: 2026-11-12 SAE BROWN menu 9  Nuevos cupos.xlsm).
+
+3. En "PDF de Odoo":
+     - "Archivo..."  si tenes un unico PDF con todos los remitos.
+     - "Carpeta..."  si tenes un PDF por colegio en una carpeta.
+   (La app lee todos los .pdf de la carpeta.)
+
+4. Toca "Comparar". Puede tardar entre 1 y 2 minutos: abre Excel,
+   recalcula la hoja IMPRESION de cada colegio y lee los PDF.
+   La barra y el registro de abajo muestran el avance.
+   Podes cortar con "Cancelar".
+
+5. Al terminar:
+     - La grilla muestra las diferencias.
+     - Arriba ves el resumen (establecimientos, con/sin diferencias,
+       sin nota en Odoo, dietas especiales, filas).
+     - "Solo diferencias" / "Todo": filtra la vista.
+     - Selecciona una fila y toca "Ver Excel + PDF" (o clic derecho >
+       "Ver Excel + PDF de este colegio"): abre el Excel en la hoja
+       IMPRESION de ese colegio y el PDF en la pagina de esa nota,
+       uno al lado del otro en pantalla dividida, para comprobar la
+       diferencia y corregirla.
+     - Doble clic sobre una fila copia los datos al portapapeles.
+
+6. "Exportar informe" guarda el informe en Excel (.xlsx), un .txt y
+   ademas la app HTML (.html) con el mismo nombre.
+   Te pregunta si queres abrir el Excel.
+   Los informes se guardan por defecto en la carpeta "salidas".
+
+7. "Abrir app HTML" (abajo a la derecha) arma la app HTML con la
+   comparacion actual y la abre en el navegador.
+   Es UN SOLO archivo (salidas\Remitos_SAE_vs_Odoo.html): se puede
+   copiar, mandar por mail o compartir, y funciona sin instalar nada,
+   sin Excel y sin internet.
+
+8. "Abrir carpeta" abre la carpeta "salidas".
+
+
+App HTML
+--------
+  - A la izquierda esta la lista de colegios, ordenada por colegio.
+  - Al elegir uno se ven los DOS remitos, uno al lado del otro:
+    Excel (SAE) a la izquierda y Odoo (PDF) a la derecha, con la
+    cantidad, la unidad y la descripcion de cada producto.
+  - Cada diferencia se resalta con su color y una etiqueta en el
+    medio: Cantidad, Unidad, Descripcion, Fecha o Direccion. Si un
+    producto esta en uno solo de los dos, dice "Falta en Odoo" /
+    "Falta en Excel".
+  - Arriba estan los cupos, el DMC, la modalidad y la pagina del PDF.
+    Esos chips muestran SIEMPRE el valor del Excel y el de Odoo:
+    con "=" si coinciden y con "->" si son distintos.
+  - Debajo, el bloque "Fecha y direccion" compara la fecha del remito
+    y la direccion del establecimiento. La fecha se muestra como
+    AAAA-MM-DD y la direccion se compara sin acentos, puntuacion ni
+    mayusculas (si cambia alguna palabra, queda marcada).
+  - Despues, el bloque "Cupos y modalidad" muestra las comparaciones
+    lado a lado y siempre en el mismo orden: Modalidad, DMC, Cupos,
+    Vianda y Comedor (Listo Consumo o SAM LANUS solo si aparecen).
+    Cada fila trae "=" si coincide, "!=" si es distinta y "-" cuando
+    ese tipo de servicio no corresponde a ese colegio.
+  - Los productos compuestos (Tarta, Sandwich) muestran la
+    descripcion completa con todos sus ingredientes, tal como
+    figuran en el Excel y en el PDF.
+  - Abajo, en "Avisos", lo que no es producto.
+  - Se puede buscar por colegio o codigo, filtrar (solo con
+    diferencias, sin nota en Odoo, solo en Odoo) y ordenar (por
+    colegio, por codigo o por cantidad de diferencias).
+  - Las flechas del teclado o los botones pasan de un colegio al otro.
+  - "Imprimir" imprime el colegio que se esta viendo.
+  - "Descargar HTML" guarda una copia de la app (con los datos) para
+    compartir.
+
+  - "Actualizar app": muestra la version instalada y permite actualizar
+    la app sin volver a compartir el archivo.
+      * Nube: la app ya viene configurada con la direccion
+        https://odoovsexcel.netlify.app (sitio publicado en Netlify).
+        Cada vez que se abre revisa si hay una version nueva. Si la
+        hay, muestra la fecha de la actualizacion y el boton
+        "Descargar actualizacion": se actualiza en la misma ventana,
+        conserva las diferencias marcadas como no importantes y deja
+        el archivo nuevo en Descargas para reemplazar el viejo.
+        Si cambia la direccion, se pega en "Direccion de la nube" y se
+        toca "Guardar direccion".
+      * A mano: tambien se puede elegir el archivo .html de la version
+        nueva y tocar "Aplicar actualizacion".
+      * "version.json" y "version.js" se generan junto con la app y se
+        suben a Netlify junto con el HTML (carpeta
+        "salidas\Netlify - subir esta carpeta" o
+        "salidas\Netlify_para_subir.zip").
+      * Los enlaces de vista previa de OneDrive/Google Drive no sirven
+        para esto: la app necesita una carpeta publica que entregue los
+        archivos (hosting estatico).
+  - La app es UN SOLO archivo y se puede compartir tal cual por mail,
+    WhatsApp, USB o OneDrive. No necesita internet, ni Excel, ni
+    instalar nada. Si el correo o WhatsApp no acepta .html, compartila
+    comprimida: en "salidas" esta el archivo
+    "Remitos_SAE_vs_Odoo_para_compartir.zip", que trae el HTML y una
+    guia "COMO ABRIR.txt".
+
+  - "Cargar archivos" (arriba a la derecha): abre un panel para
+    comparar un PDF NUEVO con un Excel (o varios), o solo el PDF si
+    todavia no llegaron los Excel. Sin Excel, todos los remitos se
+    muestran como "Solo en Odoo" con sus productos, cupos, fecha y
+    direccion. Se puede agregar el Excel despues y volver a comparar.
+    Se puede elegir UNO O VARIOS Excel (.xlsm/.xlsx) a la vez, porque
+    a veces los colegios vienen repartidos en distintos archivos:
+    la app lee cada Excel, junta todos los colegios y descarta los
+    repetidos (si un colegio esta en dos archivos, vale el primero).
+    Los Excel se SUMAN: si ya elegiste algunos y necesitas otro, lo
+    agregas sin volver a elegir los anteriores. Cada archivo aparece
+    en una lista con una cruz para quitarlo si te equivocaste.
+    Se arrastran los archivos (o se eligen con el selector) y se
+    toca "Comparar archivos". La app lee los .xlsm y el .pdf por su
+    cuenta, hace la misma comparacion que la app de escritorio y
+    actualiza toda la pantalla en pocos segundos.
+    No hace falta Excel, ni internet, ni instalar nada.
+    Despues de comparar, "Descargar HTML" guarda la app con esa
+    ultima comparacion incluida.
+
+  - Colegios que todavia no estan: la app muestra los colegios de los
+    archivos que se cargaron. Si un colegio no aparece, es porque su
+    Excel todavia no llego. Cuando llegue (mismo formato: hojas Base e
+    IMPRESION), se carga con "Cargar archivos" junto con los demas y
+    aparece en la lista. No hay que regenerar la app ni tener todos
+    los colegios para empezar a usarla: la lista crece sola.
+
+  - Tema claro / oscuro: el boton "Tema oscuro" (o "Tema claro")
+    cambia la apariencia de toda la app. La eleccion queda guardada
+    en el navegador y se respeta la proxima vez que la abris. Al
+    imprimir siempre se usa el tema claro.
+
+  - Diferencias que no importan: cada diferencia (descripcion,
+    cantidad, unidad, fecha, direccion, cupos, avisos y faltantes)
+    tiene una casilla para tildar. Al tildarla, esa diferencia deja
+    de contar para ese colegio y la app APRENDE la regla: la proxima
+    vez que aparezca la misma diferencia (en cualquier colegio) queda
+    ignorada automaticamente. El boton "Aprendidas" muestra la lista
+    de reglas y permite destildarlas, borrarlas, o exportarlas e
+    importarlas como JSON en otro equipo. "Descargar HTML" guarda
+    las reglas aprendidas dentro del archivo, asi viajan con la app.
+
+
+Columnas del informe
+--------------------
+  Codigo    Codigo del establecimiento en la hoja Base
+  Escuela   Nombre del establecimiento
+  Seccion   Merienda / Almuerzo / Vianda / etc.
+  Concepto  Que se compara: Descripcion, Unidad de medida, Cantidad,
+            Fecha, Direccion, Producto, Cupos, Tipo de servicio
+  Excel     Lo que dice el SAE
+  Odoo      Lo que dice Odoo
+  Estado    DIFERENCIA / FALTA EN ODOO / FALTA EN EXCEL / AVISO
+
+
+Hojas del informe Excel
+-----------------------
+  Diferencias    Una fila por cada diferencia detectada.
+  Descripciones  Solo las diferencias de descripcion, agrupadas:
+                 texto en el SAE, texto en Odoo, cantidad de escuelas
+                 afectadas y la lista de esas escuelas. Sirve para
+                 corregir el texto de una vez en todos los colegios.
+  Resumen        Totales de la comparacion.
+
+
+Que se considera igual
+----------------------
+  - En la descripcion no cuentan los espacios: el PDF los agrega o
+    quita ("Te/Mate Cocido" es igual a "Te/Matecocido").
+  - Mayusculas y minusculas NO cuentan (igual que la comparacion
+    original: "Fruta" y "FRUTA" se consideran lo mismo).
+  - Acentos y puntuacion SI cuentan.
+  - Hay equivalencias de productos escritos de otra forma:
+    "Queso Cremoso" es igual a "Queso Fresco".
+    "Tomate" es igual a "Tomate Fresco".
+    "Aceite de girasol" es igual a "Aceite Girasol", y
+    "Nuevo Corazón" es igual a "Nuevo Corazon" (con o sin acento,
+    solo para ese producto).
+  - La leyenda "(Enviado el ...)" / "enviada el ..." que traen
+    algunos productos es una nota de envio, no parte del producto:
+    no se compara. Asi "Azucar ... Campechana (Enviado el 3/11/2026)"
+    es igual a "Azucar ... Campechana enviada el 03-11-2026".
+  - Las unidades se normalizan: Un = Unidades, Kg = Kilos,
+    L = Lts = Litros. "Kg/Un" es lo mismo que "Un/Kg".
+  - Las cantidades se comparan por valor numerico, con una tolerancia
+    de 0,005 para absorber el redondeo con que se imprimen los remitos
+    (2,064 se considera igual a 2,06).
+  - En las cantidades compuestas no importa el orden de las partes:
+    "19,53/279 Kg/Un" es lo mismo que "279/19,530 Unidades/kg".
+  - La fecha se normaliza a AAAA-MM-DD antes de comparar, asi el
+    formato distinto de cada archivo no genera una falsa diferencia.
+  - La direccion se compara sin acentos, sin puntuacion y sin
+    mayusculas; si cambia una palabra o un numero, SI es diferencia.
+  - Si un texto llega con los acentos mal codificados (por ejemplo,
+    una vocal acentuada partida en dos caracteres raros), la app lo
+    corrige antes de comparar y al mostrarlo, para no marcar una
+    falsa diferencia.
+  - Los productos se emparejan por descripcion (sin acentos y por
+    palabras), asi "Te/Mate Cocido Nory/Petiribi" empareja con
+    "Te/Matecocido Nory/ Peteribi". La letra que realmente cambia
+    (Petiribi / Peteribi) se sigue marcando como diferencia.
+
+
+Notas tecnicas
+--------------
+  - Necesita Microsoft Excel instalado (se usa para recalcular la
+    hoja IMPRESION).
+  - Si el Excel esta abierto, no hay problema: se usa una copia.
+  - La primera lectura de un PDF grande tarda; despues queda en cache
+    (se guarda en %LOCALAPPDATA%\ComparadorRemitos\cache).
+  - Para que Excel cierre bien, no cierres la ventana a la fuerza
+    mientras dice "Comparando...".
+  - La app HTML incluye el motor de comparacion (MotorBrowser.js).
+    Por eso puede leer el Excel y el PDF nuevos dentro del navegador,
+    sin Excel y sin servidor.
+  - Junto con la app se generan "version.json" y "version.js" en la
+    misma carpeta. La app los consulta en la nube para avisar si hay
+    una version nueva. La direccion se puede fijar en el archivo
+    "Actualizaciones.txt" (opcional) o pegarla desde el panel
+    "Actualizar app".
+
+
+Archivos
+--------
+  Iniciar.vbs             Lanzador (doble clic)
+  Abrir app HTML.vbs      Abre la app HTML en Edge/Chrome/Firefox
+  ComparadorRemitos.ps1   Programa principal y ventana
+  Motor.ps1               Lectura del Excel, comparacion y exportacion
+  Html.ps1                Genera la app HTML autocontenida
+  Plantilla.html          Plantilla de la app HTML (no hace falta tocarla)
+  MotorBrowser.js         Motor de comparacion que se embebe en la app HTML
+  PdfText.ps1             Lectura de los remitos PDF de Odoo
+  PdfExtractor.ps1        Extractor de texto PDF de bajo nivel
+  Util.ps1                Normalizacion de textos, numeros y unidades
+  Actualizaciones.txt     (Opcional) direccion de la nube para actualizar
+  salidas\                Informes exportados (y version.json / version.js)
+
+
+Problemas frecuentes
+--------------------
+  - "No me abre la app HTML" o "se abre en blanco": en muchas PCs el
+    programa predeterminado para los archivos .html es Internet
+    Explorer, que no puede mostrar la app (es un navegador viejo).
+    Soluciones:
+      1. Doble clic en "Abrir app HTML.vbs" (esta en la carpeta del
+         comparador): la abre directamente en Microsoft Edge.
+      2. O clic derecho sobre el .html > "Abrir con" > Microsoft Edge.
+      3. O arrastrar el archivo .html a una ventana de Edge.
+    La app muestra un aviso con estas instrucciones si se abre con
+    Internet Explorer.
+  - "No se pudo extraer texto del PDF": el PDF es una imagen escaneada
+    (no tiene texto). Hay que pedir el PDF original de Odoo.
+  - "No se encuentra ComparadorRemitos.ps1": ejecutar Iniciar.vbs
+    desde su carpeta, sin moverlo solo.
+  - Antivirus / politica de Windows bloquea el .vbs: abrir en su lugar
+    una consola y ejecutar:
+        powershell -STA -NoProfile -ExecutionPolicy Bypass -File ComparadorRemitos.ps1
